@@ -1,0 +1,81 @@
+{% extends 'layouts/base.html' %}{% load bootstrap4 i18n %}
+
+{% block content %}
+	<div class="row">
+		<div class="col-lg-5">
+			<div class="card">
+				<div class="card-header"><h3 class="card-title text-bold">{% translate "Publish a new version" %}</h3></div>
+				<form method="post" action="{% url 'dashboard:mobile_app:upload' %}" enctype="multipart/form-data" novalidate
+					  onsubmit="this.querySelector('button[type=submit]').disabled = true; this.querySelector('.upload-progress').classList.remove('d-none');">
+					{% csrf_token %}
+					<div class="card-body">
+						<p class="text-muted small">
+							{% blocktranslate %}Build the APK with a higher versionCode, then upload it here. Phones check for a new version at startup and every 6 hours, download it and open the Android installer: data and session are kept.{% endblocktranslate %}
+						</p>
+						{% bootstrap_form form %}
+						<p class="upload-progress d-none text-info"><i class="fas fa-spinner fa-spin"></i> {% translate "Uploading… (about 1 minute for 40 MB)" %}</p>
+					</div>
+					<div class="card-footer">
+						<button type="submit" class="btn btn-primary float-right">{% translate "Publish" %}</button>
+					</div>
+				</form>
+			</div>
+		</div>
+		<div class="col-lg-7">
+			<div class="card">
+				<div class="card-header"><h3 class="card-title text-bold">{% translate "Published versions" %}</h3></div>
+				<div class="card-body">
+					<p>
+						{% translate "Download link of the latest version (no login, for the user guide):" %}<br>
+						<a href="{{ download_url }}">{{ download_url }}</a>
+					</p>
+					{% if releases %}
+						<table class="table table-sm">
+							<thead>
+							<tr>
+								<th>{% translate "Version" %}</th>
+								<th>versionCode</th>
+								<th>{% translate "Size" %}</th>
+								<th>{% translate "Published on" %}</th>
+								<th>{% translate "Mandatory" %}</th>
+								<th></th>
+							</tr>
+							</thead>
+							<tbody>
+							{% for release in releases %}
+								<tr>
+									<td>
+										<a href="{{ release.apk.url }}">{{ release.version_name }}</a>
+										{% if release == latest %}<span class="badge badge-success">{% translate "latest" %}</span>{% endif %}
+										{% if release.notes %}<div class="small text-muted">{{ release.notes|linebreaksbr }}</div>{% endif %}
+									</td>
+									<td>{{ release.version_code }}</td>
+									<td>{{ release.size|filesizeformat }}</td>
+									<td>{{ release.created_date|date:"d/m/Y H:i" }}</td>
+									<td>
+										<form method="post" action="{% url 'dashboard:mobile_app:action' release.pk 'mandatory' %}" class="d-inline">
+											{% csrf_token %}
+											<button type="submit" class="btn btn-xs {% if release.mandatory %}btn-warning{% else %}btn-outline-secondary{% endif %}">
+												{% if release.mandatory %}{% translate "Yes" %}{% else %}{% translate "No" %}{% endif %}
+											</button>
+										</form>
+									</td>
+									<td>
+										<form method="post" action="{% url 'dashboard:mobile_app:action' release.pk 'delete' %}" class="d-inline"
+											  onsubmit="return confirm('{% translate "Delete this version?" %}');">
+											{% csrf_token %}
+											<button type="submit" class="btn btn-xs btn-outline-danger" title="{% translate 'Delete' %}"><i class="fas fa-trash"></i></button>
+										</form>
+									</td>
+								</tr>
+							{% endfor %}
+							</tbody>
+						</table>
+					{% else %}
+						<p class="text-muted">{% translate "No version published yet." %}</p>
+					{% endif %}
+				</div>
+			</div>
+		</div>
+	</div>
+{% endblock %}

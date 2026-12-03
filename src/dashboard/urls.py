@@ -13,4 +13,5 @@ urlpatterns = [
     # path("couchdb-proxy/", include("dashboard.couchdb_proxy.urls")),
     path("settings/", include("dashboard.settings.urls")),
     path("grm-configuration/", include("dashboard.grm_configuration.urls")),
+    path("mobile-app/", include("dashboard.mobile_app.urls")),
 ]

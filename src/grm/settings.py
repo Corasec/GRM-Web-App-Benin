@@ -66,6 +66,7 @@ CREATED_APPS = [
     "issues",
     "wizard",
     "integrations.apps.IntegrationsConfig",
+    "releases",
 ]
 
 THIRD_PARTY_APPS = ["bootstrap4", "drf_yasg", "rest_framework", 'rest_framework.authtoken', "django_celery_results"]
@@ -195,6 +196,9 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_ROOT = BASE_DIR / "media/"
 
 MEDIA_URL = "/media/"
+
+# Android package of the eMGP mobile app: only APKs of this app can be published (releases app)
+MOBILE_APP_PACKAGE = env("MOBILE_APP_PACKAGE", default="com.setcobj.grmapp")
 
 AUTH_USER_MODEL = "authentication.User"
 

@@ -3283,3 +3283,111 @@ msgid "%(days)s working day"
 msgid_plural "%(days)s working days"
 msgstr[0] "%(days)s jour ouvrable"
 msgstr[1] "%(days)s jours ouvrables"
+
+msgid "version code"
+msgstr "code de version"
+
+msgid "Android versionCode, increased at every release."
+msgstr "versionCode Android, augmenté à chaque version."
+
+msgid "version name"
+msgstr "nom de version"
+
+msgid "e.g. 2.0.1"
+msgstr "ex. 2.0.1"
+
+msgid "APK file"
+msgstr "Fichier APK"
+
+msgid "size (bytes)"
+msgstr "taille (octets)"
+
+msgid "SHA-256"
+msgstr "SHA-256"
+
+msgid "release notes"
+msgstr "notes de version"
+
+msgid "mandatory"
+msgstr "obligatoire"
+
+msgid "Older versions cannot postpone this update."
+msgstr "Les versions plus anciennes ne peuvent pas reporter cette mise à jour."
+
+msgid "published on"
+msgstr "publiée le"
+
+msgid "mobile app release"
+msgstr "version de l’application mobile"
+
+msgid "mobile app releases"
+msgstr "versions de l’application mobile"
+
+msgid "This file is not a valid APK."
+msgstr "Ce fichier n’est pas un APK valide."
+
+msgid "This APK is not the eMGP app (package %(package)s instead of %(expected)s)."
+msgstr "Cet APK n’est pas l’application eMGP (package %(package)s au lieu de %(expected)s)."
+
+msgid "This APK is version %(name)s (versionCode %(code)s): it must be newer than the last published one, %(latest_name)s (versionCode %(latest_code)s)."
+msgstr "Cet APK est la version %(name)s (versionCode %(code)s) : elle doit être plus récente que la dernière publiée, %(latest_name)s (versionCode %(latest_code)s)."
+
+msgid "The version (versionCode, versionName) is read from the file."
+msgstr "La version (versionCode, versionName) est lue dans le fichier."
+
+msgid "What changed"
+msgstr "Nouveautés"
+
+msgid "Mandatory update"
+msgstr "Mise à jour obligatoire"
+
+msgid "Older versions cannot postpone it."
+msgstr "Les versions plus anciennes ne pourront pas la reporter."
+
+msgid "Mobile app"
+msgstr "Application mobile"
+
+msgid "Version %(version)s published: phones will offer the update within 6 hours."
+msgstr "Version %(version)s publiée : les téléphones proposeront la mise à jour dans les 6 heures."
+
+msgid "Saved."
+msgstr "Enregistré."
+
+msgid "Version %(version)s deleted."
+msgstr "Version %(version)s supprimée."
+
+msgid "Publish a new version"
+msgstr "Publier une nouvelle version"
+
+msgid "Build the APK with a higher versionCode, then upload it here. Phones check for a new version at startup and every 6 hours, download it and open the Android installer: data and session are kept."
+msgstr "Construisez l’APK avec un versionCode plus élevé, puis déposez-le ici. Les téléphones vérifient au démarrage et toutes les 6 heures, téléchargent la nouvelle version et ouvrent l’installateur Android : données et session sont conservées."
+
+msgid "Uploading… (about 1 minute for 40 MB)"
+msgstr "Envoi en cours… (environ 1 minute pour 40 Mo)"
+
+msgid "Publish"
+msgstr "Publier"
+
+msgid "Published versions"
+msgstr "Versions publiées"
+
+msgid "Download link of the latest version (no login, for the user guide):"
+msgstr "Lien de téléchargement de la dernière version (sans connexion, pour le guide) :"
+
+msgid "Size"
+msgstr "Taille"
+
+msgid "Published on"
+msgstr "Publiée le"
+
+msgid "Mandatory"
+msgstr "Obligatoire"
+
+msgid "latest"
+msgstr "dernière"
+
+msgid "Delete this version?"
+msgstr "Supprimer cette version ?"
+
+msgid "No version published yet."
+msgstr "Aucune version publiée pour l’instant."
