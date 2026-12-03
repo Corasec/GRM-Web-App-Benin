@@ -706,16 +706,8 @@ class IssueDetailsFormView(
         context["confidential"] = (
             self.obj.assignee and self.obj.assignee.id != user.id and citizen_type == CONFIDENTIAL_CHOICE
         )
-
-        try:
-            department = self.obj.category.assigned_department.department
-        except Exception:
-            raise Http404
-
-        if not department.head:
-            msg = _(f"There is no head member for '{department.name}'. Please report to IT staff.")
-            messages.add_message(self.request, messages.ERROR, msg, extra_tags="danger")
-
+        # No "head member" check anymore: issues go to committee accounts (CCGP -> CLGP ->
+        # national), department heads are not used by the routing.
         return context
 
 
