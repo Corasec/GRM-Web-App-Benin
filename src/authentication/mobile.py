@@ -78,6 +78,18 @@ def _region_data(region):
     return AdministrativeRegionSerializer(region).data if region else None
 
 
+def _location_choice_data(region):
+    """
+    Region offered in the location step of the mobile app, **without** ``parent``: the app's
+    dropdown (react-native-dropdown-picker) treats items having a ``parent`` as children of another
+    item and hides them when that parent is not listed, which left facilitators and CLGP with an
+    empty list (their villages' arrondissements are not in the list).
+    """
+    data = _region_data(region)
+    data.pop("parent", None)
+    return data
+
+
 def build_mobile_profile(user):
     """Profile returned to the mobile app after login (see ``MobileProfileAPIView``)."""
     account_type = get_mobile_account_type(user)
@@ -111,5 +123,5 @@ def build_mobile_profile(user):
         "committee": committee,
         # Field staff role ("FC" community facilitator, "SC" communal supervisor), "" for committees
         "field_role": user.facilitator.role if account_type == ACCOUNT_TYPE_FACILITATOR else "",
-        "location": {"mode": mode, "regions": [_region_data(r) for r in regions]},
+        "location": {"mode": mode, "regions": [_location_choice_data(r) for r in regions]},
     }

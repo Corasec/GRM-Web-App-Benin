@@ -106,6 +106,30 @@ class MobileProfileAPIViewTest(APITestCase):
         assert response.data["location"]["mode"] == "list"
         assert set(self._location_ids(response)) == {self.village_1.id, self.village_3.id}
 
+    def test_location_choices_have_no_parent_so_the_mobile_dropdown_shows_them(self):
+        """
+        The mobile dropdown hides items having a ``parent`` that is not in the list: the location
+        choices must not carry it (facilitators and CLGP saw an empty list), but keep their labels.
+        """
+        facilitator = FacilitatorFactory(administrative_region=self.arr_1)
+        facilitator.villages.set([self.village_1, self.village_3])
+        clgp = self._committee("CLGP", self.commune)
+
+        for user in (facilitator.user, clgp):
+            regions = self._get(user).data["location"]["regions"]
+            assert regions
+            for region in regions:
+                assert "parent" not in region
+                assert region["id"] and region["name"]
+                assert "hierarchical_name" in region
+
+    def test_account_region_keeps_its_parent(self):
+        facilitator = FacilitatorFactory(administrative_region=self.arr_1)
+
+        response = self._get(facilitator.user)
+
+        assert response.data["administrative_region"]["parent"] == self.commune.id
+
     def test_facilitator_without_covered_villages_uses_villages_of_its_region(self):
         facilitator = FacilitatorFactory(administrative_region=self.arr_1)
 
