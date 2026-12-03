@@ -7,7 +7,7 @@
 name: grm
 
 x-app: &app
-  image: ${GRM_IMAGE:-cosobenin/grm-app:v.2.1.1}
+  image: ${GRM_IMAGE:-cosobenin/grm-app:v.2.1.2}
   restart: always
   env_file: .env
   volumes:
