@@ -15,22 +15,24 @@ Internet ──HTTPS──> domain provider ──HTTP──> VM:80 nginx ──
 
 ```bash
 cd GRM-Web-App-Benin/src
-docker build -t cosobenin/grm-app:v.2.1.2 .
-docker push cosobenin/grm-app:v.2.1.2
+docker build -t cosobenin/grm-app:v.2.1.3 .
+docker push cosobenin/grm-app:v.2.1.3
 ```
 
 Use a new tag for every release (never overwrite a tag): it makes rollbacks a one-line change.
 Tags so far: `v.1.0.8`, `v.2.0.0` (before the field audit), **`v.2.1.1`** (field deployment, November 2026:
 committee routing, escalation, deadlines, Excel imports, password change, GRM configuration page, test
 data purge), **`v.2.1.2`** (3 December 2026: deadlines checked every 5 minutes, no "head member" banner,
-village list of the mobile location step fixed). `v.2.0.0` and the first `v.2.1.0` contained local files (spreadsheets, media) and must be
-deleted from Docker Hub; `src/.dockerignore` now keeps local data out of the image.
+village list of the mobile location step fixed), **`v.2.1.3`** (same day: mobile app self-update, dashboard
+*Mobile app* page, public link `/app/emgp.apk`; needs the new `nginx/default.conf`).
+`v.2.0.0` and the first `v.2.1.0` contained local files (spreadsheets, media) and must be deleted
+from Docker Hub; `src/.dockerignore` now keeps local data out of the image.
 Put the tag of the release in `GRM_IMAGE` (`.env` on the VM).
 
 **Before every push, check that no local data is in the image** (the Docker Hub repository is public):
 
 ```bash
-docker run --rm --entrypoint sh cosobenin/grm-app:v.2.1.2 -c \
+docker run --rm --entrypoint sh cosobenin/grm-app:v.2.1.3 -c \
   'cd /usr/appserver; find . -name "*.xlsx" -not -path "*/site-packages/*"; ls media attachments 2>/dev/null'
 # must print nothing
 ```
