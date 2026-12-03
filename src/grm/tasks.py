@@ -450,8 +450,12 @@ def setup_periodic_tasks(sender, **kwargs):
     # Citizen notifications are sent immediately by the actions themselves (grm/notifications.py),
     # there is no notification queue task anymore.
 
-    # Calls mark_issues_to_be_escalated() every day
-    sender.add_periodic_task(86400, mark_issues_to_be_escalated.s(), name="mark issues to be escalated every day")
+    # Calls mark_issues_to_be_escalated() every 5 minutes, like escalate_issues(): an issue past its
+    # deadline is escalated at most ~10 minutes after it becomes overdue (a daily run left overdue
+    # issues waiting up to 24 hours). One cheap query on the open issues, so negligible load.
+    sender.add_periodic_task(
+        300, mark_issues_to_be_escalated.s(), name="mark issues to be escalated every 5 minutes"
+    )
 
     # Calls reassign_issues_to_appeal() every hour.
     sender.add_periodic_task(3600, reassign_issues_to_appeal.s(), name="reassign issues to appeal every hour")
