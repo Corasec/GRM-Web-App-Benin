@@ -37,3 +37,12 @@ class IssueDetailsFormViewTest(DashboardTestCase):
         body = resp.content.decode()
         assert "DetailViewLevelUnique" in body
         assert dept.name in body
+
+    def test_no_head_member_banner_when_department_has_no_head(self):
+        """Committee routing does not use department heads: no legacy "head member" error banner."""
+        dept = self.issue.category.assigned_department.department
+        dept.head = None
+        dept.save(update_fields=["head"])
+        resp = self.get(self.url, user=self.manager)
+        assert resp.status_code == 200
+        assert "head member" not in resp.content.decode()
