@@ -37,6 +37,8 @@ urlpatterns = [
     path("authentication/", include("authentication.urls")),
     path("issues/", include("issues.urls")),
     path("i18n/", include("django.conf.urls.i18n")),
+    # Mobile app self-update: latest APK version (API) and fixed download link for the guide
+    path("", include("releases.urls")),
     path("", include("dashboard.urls")),
     path("wizard/", include("wizard.urls")),
 ]

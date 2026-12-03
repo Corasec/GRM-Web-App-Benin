@@ -85,6 +85,13 @@
 							<p>{% translate "GRM configuration" %}</p>
 						</a>
 					</li>
+					<li class="nav-item">
+						<a href="{% url 'dashboard:mobile_app:home' %}"
+						   class="nav-link {% if active_level1 == 'mobile_app' %}active{% endif %}">
+							<i class="nav-icon fas fa-mobile-alt"></i>
+							<p>{% translate "Mobile app" %}</p>
+						</a>
+					</li>
 				{% endif %}
 
 				{% comment %}

@@ -250,6 +250,27 @@ sudo docker compose exec django-app ./run.sh django purge_test_data --until 2026
 
 The APK must point to the production API: set `API_AUTH_BASE_URL=https://<domain>` in `grm-mobile/config.prod/index.js`, then build the APK as described in `grm-mobile/README.md` (*Building the App*) and distribute it.
 
+### 4.7 Publishing a new version of the mobile app (self-update)
+
+Since app version 2.0.1, phones check `https://<domain>/api/mobile/latest-version/` at startup and every
+6 hours, offer the update, download it (resumable after a network cut) and open the Android installer;
+data, unsent issues and the session are kept. The APK is **not** part of the Docker image: it is uploaded
+from the dashboard and stored in the `media` volume (`media/apk/`), served by nginx.
+
+Fixed link for the user guide, without login, always the latest version: `https://<domain>/app/emgp.apk`.
+
+1. In `grm-mobile/app.json`, increase `expo.version` and `expo.android.versionCode`, then build the APK
+   (`grm-mobile/README.md`): it must be signed with the **same private key** as the previous one,
+   otherwise Android refuses the update.
+2. Dashboard → **Mobile app** (GRM owner or superuser) → choose the APK → *Publish*. The version is read
+   from the APK itself; it must be newer than the last published one. Tick *Mandatory update* to prevent
+   older versions from postponing it (can be toggled later in the list).
+
+nginx accepts large uploads on `/mobile-app/upload/` only (block in `nginx/default.conf`, 200 MB).
+Without the dashboard, the same check and publication from the command line:
+`./run.sh django publish_apk /tmp/eMGP-2.0.1.apk --notes "..." [--mandatory]` (file copied into the
+container with `docker compose cp`).
+
 ---
 
 ## 5. Updating to a new version
