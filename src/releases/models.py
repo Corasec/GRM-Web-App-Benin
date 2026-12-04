@@ -23,7 +23,7 @@ class MobileRelease(models.Model):
     mandatory = models.BooleanField(
         _("mandatory"),
         default=False,
-        help_text=_("Older versions cannot postpone this update."),
+        help_text=_("Older versions cannot postpone this update and the server refuses their API calls."),
     )
     created_date = models.DateTimeField(_("published on"), auto_now_add=True)
 

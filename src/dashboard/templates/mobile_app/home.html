@@ -37,7 +37,7 @@
 								<th>versionCode</th>
 								<th>{% translate "Size" %}</th>
 								<th>{% translate "Published on" %}</th>
-								<th>{% translate "Mandatory" %}</th>
+								<th title="{% translate 'Older versions must update and the server refuses their data.' %}">{% translate "Mandatory" %}</th>
 								<th></th>
 							</tr>
 							</thead>
@@ -74,6 +74,62 @@
 					{% else %}
 						<p class="text-muted">{% translate "No version published yet." %}</p>
 					{% endif %}
+				</div>
+			</div>
+		</div>
+	</div>
+	<div class="row">
+		<div class="col-12">
+			<div class="card">
+				<div class="card-header">
+					<h3 class="card-title text-bold">{% translate "Versions installed on the phones" %}</h3>
+					<div class="card-tools">
+						<a href="{% url 'dashboard:mobile_app:versions-export' %}" class="btn btn-sm btn-success">
+							<i class="fas fa-file-excel"></i> {% translate "Export the accounts to follow up (Excel, one sheet per department)" %}
+						</a>
+					</div>
+				</div>
+				<div class="card-body">
+					<p class="text-muted small">
+						{% blocktranslate %}Version used by each committee, FC and SC account at its last connection to the server. "Never seen": the account has not used the app since the tracking started (app not opened, or no connection).{% endblocktranslate %}
+						{% if latest %}{% blocktranslate with version=latest.version_name %}Accounts without version {{ version }} must be followed up.{% endblocktranslate %}{% endif %}
+					</p>
+					<div class="row">
+						<div class="col-md-4">
+							<table class="table table-sm">
+								<thead><tr><th>{% translate "Version" %}</th><th class="text-right">{% translate "Accounts" %}</th></tr></thead>
+								<tbody>
+								{% for version, count in installed_versions %}
+									<tr>
+										<td>
+											{% if version %}{{ version }}{% if latest and version == latest.version_name %} <span class="badge badge-success">{% translate "latest" %}</span>{% endif %}
+											{% else %}<span class="text-muted">{% translate "Never seen" %}</span>{% endif %}
+										</td>
+										<td class="text-right">{{ count }}</td>
+									</tr>
+								{% endfor %}
+								</tbody>
+								<tfoot><tr><th>{% translate "Total" %}</th><th class="text-right">{{ accounts_count }}</th></tr></tfoot>
+							</table>
+						</div>
+						<div class="col-md-8">
+							<table class="table table-sm">
+								<thead><tr><th>{% translate "Department" %}</th><th class="text-right">{% translate "Accounts to follow up" %}</th><th class="text-right">{% translate "Accounts" %}</th></tr></thead>
+								<tbody>
+								{% for department, counts in departments %}
+									<tr>
+										<td>{{ department }}</td>
+										<td class="text-right {% if counts.follow_up %}text-danger text-bold{% endif %}">{{ counts.follow_up }}</td>
+										<td class="text-right">{{ counts.total }}</td>
+									</tr>
+								{% empty %}
+									<tr><td colspan="3" class="text-muted">{% translate "No mobile account." %}</td></tr>
+								{% endfor %}
+								</tbody>
+								<tfoot><tr><th>{% translate "Total" %}</th><th class="text-right">{{ follow_up_count }}</th><th class="text-right">{{ accounts_count }}</th></tr></tfoot>
+							</table>
+						</div>
+					</div>
 				</div>
 			</div>
 		</div>

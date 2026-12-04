@@ -6,15 +6,17 @@ also available without login at /app/emgp.apk (link of the user guide).
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.http import HttpResponseRedirect
+from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.urls import reverse, reverse_lazy
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.views import generic
 
 from dashboard.grm_configuration.views import GrmOwnerPermissionMixin
 from dashboard.mixins import PageMixin
 from dashboard.mobile_app.forms import ApkUploadForm
+from releases import reporting
 from releases.models import MobileRelease
 from releases.services import publish_release
 
@@ -33,6 +35,13 @@ class MobileAppHomeView(PageMixin, GrmOwnerPermissionMixin, generic.FormView):
         context["releases"] = MobileRelease.objects.all()
         context["latest"] = MobileRelease.latest()
         context["download_url"] = self.request.build_absolute_uri(reverse("releases:latest-apk"))
+        # Version installed on each mobile account, to follow up the phones that did not update
+        accounts = reporting.account_versions()
+        versions, departments = reporting.version_summary(accounts)
+        context["installed_versions"] = versions
+        context["departments"] = departments
+        context["accounts_count"] = len(accounts)
+        context["follow_up_count"] = sum(1 for a in accounts if a.needs_follow_up)
         return context
 
 
@@ -71,3 +80,16 @@ class MobileReleaseActionView(GrmOwnerPermissionMixin, generic.View):
             release.delete()
             messages.success(request, _("Version %(version)s deleted.") % {"version": release.version_name}, extra_tags="success")
         return HttpResponseRedirect(HOME_URL)
+
+
+class MobileAppVersionsExportView(GrmOwnerPermissionMixin, generic.View):
+    """Excel file of the accounts without the latest app version, one sheet per department (follow-up calls)."""
+
+    def get(self, request):
+        response = HttpResponse(
+            reporting.build_follow_up_workbook(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        filename = f"emgp-versions-{timezone.localdate():%Y-%m-%d}.xlsx"
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
+        return response

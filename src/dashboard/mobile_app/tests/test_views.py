@@ -68,3 +68,31 @@ class MobileAppViewsTest(DashboardTestCase):
 
     def test_sidebar_link_for_the_owner(self):
         assert url("home") in self.get(url("home"), user=self.owner).content.decode()
+
+    def test_versions_summary_and_excel_export(self):
+        from io import BytesIO
+
+        from openpyxl import load_workbook
+
+        from authentication.factories import FacilitatorFactory
+        from issues.factories import AdministrativeRegionFactory
+
+        self.post(url("upload"), {"apk": apk_upload(version_code=5, version_name="2.0.3")}, user=self.owner)
+        from issues.models import AdministrativeRegion
+
+        country = AdministrativeRegion.objects.filter(parent=None).first() or AdministrativeRegionFactory(name="Bénin")
+        alibori = AdministrativeRegionFactory(name="ALIBORI", parent=country)
+        FacilitatorFactory(role="FC", administrative_region=alibori, user=UserFactory(first_name="Old", last_name="Phone", mobile_app_version="2.0.0"))
+        FacilitatorFactory(role="SC", administrative_region=alibori, user=UserFactory(mobile_app_version="2.0.3"))
+
+        home = self.get(url("home"), user=self.owner).content.decode()
+        assert "Versions installed on the phones" in home
+        assert "ALIBORI" in home
+
+        assert self.get(url("versions-export"), user=UserFactory(grm_manager=True)).status_code == 403
+        resp = self.get(url("versions-export"), user=self.owner)
+        assert resp.status_code == 200
+        assert resp["Content-Disposition"].startswith('attachment; filename="emgp-versions-')
+        workbook = load_workbook(BytesIO(resp.content))
+        assert workbook.sheetnames == ["Summary", "ALIBORI"]
+        assert [row[0] for row in list(workbook["ALIBORI"].values)[1:]] == ["Old Phone"]

@@ -3391,3 +3391,102 @@ msgstr "Supprimer cette version ?"
 
 msgid "No version published yet."
 msgstr "Aucune version publiée pour l’instant."
+
+# Mobile app version tracking (releases.versioning / reporting, dashboard "Mobile app")
+msgid "mobile app version"
+msgstr "version de l'application mobile"
+
+msgid "mobile app last seen"
+msgstr "dernière utilisation de l'application mobile"
+
+msgid "Last API call from the eMGP app with this account"
+msgstr "Dernier appel de l'application eMGP avec ce compte"
+
+#, python-format
+msgid ""
+"This version of eMGP is no longer accepted. Uninstall it, then install "
+"version %(version)s or newer: %(url)s"
+msgstr ""
+"Cette version d'eMGP n'est plus acceptée. Désinstallez-la, puis installez la "
+"version %(version)s ou plus récente : %(url)s"
+
+msgid "Older versions cannot postpone this update and the server refuses their API calls."
+msgstr "Les versions plus anciennes ne peuvent pas reporter cette mise à jour et le serveur refuse leurs envois."
+
+msgid ""
+"Older versions cannot postpone it, and the server refuses their data from "
+"now on (phones without self-update, such as 2.0.0, must uninstall and "
+"reinstall)."
+msgstr ""
+"Les versions plus anciennes ne pourront pas la reporter et le serveur refuse "
+"leurs envois dès maintenant (les téléphones sans mise à jour automatique, "
+"comme la 2.0.0, doivent désinstaller puis réinstaller)."
+
+msgid "Older versions must update and the server refuses their data."
+msgstr "Les versions plus anciennes doivent se mettre à jour et le serveur refuse leurs envois."
+
+msgid "National"
+msgstr "National"
+
+msgid "Up to date"
+msgstr "À jour"
+
+msgid "To update"
+msgstr "À mettre à jour"
+
+msgid "Never seen"
+msgstr "Jamais vu"
+
+#, python-format
+msgid "Latest version: %(version)s"
+msgstr "Dernière version : %(version)s"
+
+#, python-format
+msgid "Generated on %(date)s"
+msgstr "Généré le %(date)s"
+
+msgid "Accounts to follow up"
+msgstr "Comptes à relancer"
+
+msgid "Accounts"
+msgstr "Comptes"
+
+msgid "Account"
+msgstr "Compte"
+
+msgid "Login"
+msgstr "Identifiant"
+
+msgid "Locality"
+msgstr "Localité"
+
+msgid "Installed version"
+msgstr "Version installée"
+
+msgid "Last seen"
+msgstr "Dernière connexion"
+
+msgid "Total"
+msgstr "Total"
+
+msgid "Versions installed on the phones"
+msgstr "Versions installées sur les téléphones"
+
+msgid "Export the accounts to follow up (Excel, one sheet per department)"
+msgstr "Exporter les comptes à relancer (Excel, une feuille par département)"
+
+msgid ""
+"Version used by each committee, FC and SC account at its last connection to "
+"the server. \"Never seen\": the account has not used the app since the "
+"tracking started (app not opened, or no connection)."
+msgstr ""
+"Version utilisée par chaque compte comité, FC et SC lors de sa dernière "
+"connexion au serveur. « Jamais vu » : le compte n'a pas utilisé l'application "
+"depuis le début du suivi (application non ouverte ou pas de connexion)."
+
+#, python-format
+msgid "Accounts without version %(version)s must be followed up."
+msgstr "Les comptes qui n'ont pas la version %(version)s sont à relancer."
+
+msgid "No mobile account."
+msgstr "Aucun compte mobile."
