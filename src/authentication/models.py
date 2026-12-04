@@ -27,6 +27,13 @@ class User(AbstractUser):
         verbose_name=_("last activity"),
         help_text=_("Last time the user performed any activity (login, comment, issue creation/modification)"),
     )
+    # eMGP app version last used by this account (``App-Version`` header of its API calls), to follow
+    # up the phones that did not update (dashboard "Mobile app" page, Excel export).
+    mobile_app_version = models.CharField(max_length=32, blank=True, default="", verbose_name=_("mobile app version"))
+    mobile_app_seen_at = models.DateTimeField(
+        blank=True, null=True, verbose_name=_("mobile app last seen"),
+        help_text=_("Last API call from the eMGP app with this account"),
+    )
 
     def __str__(self):
         return self.email

@@ -15,8 +15,8 @@ Internet ──HTTPS──> domain provider ──HTTP──> VM:80 nginx ──
 
 ```bash
 cd GRM-Web-App-Benin/src
-docker build -t cosobenin/grm-app:v.2.1.3 .
-docker push cosobenin/grm-app:v.2.1.3
+docker build -t cosobenin/grm-app:v.2.1.4 .
+docker push cosobenin/grm-app:v.2.1.4
 ```
 
 Use a new tag for every release (never overwrite a tag): it makes rollbacks a one-line change.
@@ -24,7 +24,9 @@ Tags so far: `v.1.0.8`, `v.2.0.0` (before the field audit), **`v.2.1.1`** (field
 committee routing, escalation, deadlines, Excel imports, password change, GRM configuration page, test
 data purge), **`v.2.1.2`** (3 December 2026: deadlines checked every 5 minutes, no "head member" banner,
 village list of the mobile location step fixed), **`v.2.1.3`** (same day: mobile app self-update, dashboard
-*Mobile app* page, public link `/app/emgp.apk`; needs the new `nginx/default.conf`).
+*Mobile app* page, public link `/app/emgp.apk`; needs the new `nginx/default.conf`), **`v.2.1.4`**
+(4 December 2026: app version of every mobile account recorded, outdated versions refused once a
+mandatory release exists, Excel export of the accounts to follow up per department).
 `v.2.0.0` and the first `v.2.1.0` contained local files (spreadsheets, media) and must be deleted
 from Docker Hub; `src/.dockerignore` now keeps local data out of the image.
 Put the tag of the release in `GRM_IMAGE` (`.env` on the VM).
@@ -32,7 +34,7 @@ Put the tag of the release in `GRM_IMAGE` (`.env` on the VM).
 **Before every push, check that no local data is in the image** (the Docker Hub repository is public):
 
 ```bash
-docker run --rm --entrypoint sh cosobenin/grm-app:v.2.1.3 -c \
+docker run --rm --entrypoint sh cosobenin/grm-app:v.2.1.4 -c \
   'cd /usr/appserver; find . -name "*.xlsx" -not -path "*/site-packages/*"; ls media attachments 2>/dev/null'
 # must print nothing
 ```
@@ -267,6 +269,20 @@ Fixed link for the user guide, without login, always the latest version: `https:
 2. Dashboard → **Mobile app** (GRM owner or superuser) → choose the APK → *Publish*. The version is read
    from the APK itself; it must be newer than the last published one. Tick *Mandatory update* to prevent
    older versions from postponing it (can be toggled later in the list).
+
+**Mandatory = older versions are refused by the server (since `v.2.1.4`).** Every API call of the app
+carries its version (`App-Version` header, sent by all versions, 2.0.0 included). While a mandatory
+release exists, calls from committee/FC/SC accounts on an older version are refused: `401` with
+`code: app_version_obsolete` (the app shows its blocking screen; 2.0.3+ say that an update is needed),
+`426` with a message and the download link on `/authentication/profile/` (shown by the app after
+logging in again). Login, the version check and `/app/emgp.apk` stay open so phones can still update.
+Phones on 2.0.0 (no self-update, other signing key) must uninstall and reinstall: their unsent issues
+are lost. Untick *Mandatory* to accept the older versions again.
+
+**Follow-up of the phones** (*Mobile app* page): version used by each mobile account at its last call,
+count per version and per department, and *Export* → Excel file with a summary sheet and one sheet per
+department listing the accounts without the latest version (outdated or never seen since `v.2.1.4`),
+with their login and phone, for the follow-up calls.
 
 nginx accepts large uploads on `/mobile-app/upload/` only (block in `nginx/default.conf`, 200 MB).
 Without the dashboard, the same check and publication from the command line:

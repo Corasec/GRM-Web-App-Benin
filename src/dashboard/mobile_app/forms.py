@@ -14,5 +14,8 @@ class ApkUploadForm(forms.Form):
     mandatory = forms.BooleanField(
         label=_("Mandatory update"),
         required=False,
-        help_text=_("Older versions cannot postpone it."),
+        help_text=_(
+            "Older versions cannot postpone it, and the server refuses their data from now on "
+            "(phones without self-update, such as 2.0.0, must uninstall and reinstall)."
+        ),
     )
