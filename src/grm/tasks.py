@@ -11,6 +11,7 @@ from django.utils.translation import gettext as _
 from dashboard.constants import MONTHLY_CHOICE, QUARTERLY_CHOICE, WEEKLY_CHOICE
 from grm.celery_app import app
 from issues.deadlines import is_overdue
+from issues.drafts import purge_abandoned_drafts as purge_drafts
 from issues.escalation import escalate_issue
 from issues.models import Comment, Issue
 
@@ -210,6 +211,15 @@ def reassign_issues_to_appeal():
 
     result["updated_issues"] = updated_issues
     return result
+
+
+@app.task
+def purge_abandoned_drafts():
+    """Delete the dashboard issue drafts abandoned for more than 7 days (see ``issues.drafts``)."""
+    drafts = purge_drafts()
+    if drafts:
+        logger.info("purge_abandoned_drafts: deleted %s draft(s): %s", len(drafts), drafts)
+    return {"deleted": [draft_id for draft_id, _code in drafts]}
 
 
 # test tasks
@@ -459,6 +469,11 @@ def setup_periodic_tasks(sender, **kwargs):
 
     # Calls reassign_issues_to_appeal() every hour.
     sender.add_periodic_task(3600, reassign_issues_to_appeal.s(), name="reassign issues to appeal every hour")
+
+    # Abandoned dashboard drafts (unconfirmed issues untouched for 7 days), once a day at night.
+    sender.add_periodic_task(
+        crontab(hour=4, minute=0), purge_abandoned_drafts.s(), name="purge abandoned issue drafts daily"
+    )
 
     # === Frequent small-window updates (7d) every 15 minutes, sharded ===
     # Now that we process ancestors, the regions set grows. Use smaller shards.

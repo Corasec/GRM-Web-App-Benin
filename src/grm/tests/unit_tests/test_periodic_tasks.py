@@ -18,6 +18,7 @@ def test_setup_periodic_tasks_registers_all_periodic_tasks():
         "escalate issues every 5 minutes",
         "mark issues to be escalated every 5 minutes",
         "reassign issues to appeal every hour",
+        "purge abandoned issue drafts daily",
     }
 
     registered_names = {call.kwargs.get("name") for call in sender.add_periodic_task.call_args_list}
