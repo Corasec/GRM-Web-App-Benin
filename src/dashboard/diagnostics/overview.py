@@ -11,7 +11,14 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from dashboard.grm.issue_queries import date_param, filter_issues, int_param
-from issues.deadlines import add_working_days, filter_overdue, processing_deadline, working_days_between
+from issues.deadlines import (
+    add_working_days,
+    annotate_deadline_inputs,
+    cached_deadline,
+    filter_overdue,
+    processing_deadline,
+    working_days_between,
+)
 from issues.models import AdministrativeRegion, Issue
 
 CLOSED = Q(status__final_status=True) | Q(status__rejected_status=True)
@@ -21,6 +28,49 @@ REJECTED = Q(status__rejected_status=True)
 # Above this span the trend is grouped by month instead of week.
 WEEKLY_MAX_DAYS = 180
 OVERDUE_LIST_SIZE = 10
+# Age of the issues in progress, in days since their reception (intake date).
+AGE_BUCKETS = ((0, 3), (4, 10), (11, 30), (31, None))
+
+
+class DeadlineTally:
+    """Counts of issues handled on time / late, for one group (level, commune...)."""
+
+    def __init__(self):
+        self.total = self.open = self.overdue = self.closed = self.closed_on_time = 0
+
+    def add(self, days, reception, resolution, closed, today):
+        self.total += 1
+        deadline = cached_deadline(reception, days) if days and reception else None
+        if closed:
+            self.closed += 1
+            if deadline is None or resolution is None or timezone.localdate(resolution) <= deadline:
+                self.closed_on_time += 1
+        else:
+            self.open += 1
+            if deadline is not None and today > deadline:
+                self.overdue += 1
+
+    def as_dict(self):
+        return {
+            "total": self.total,
+            "open": self.open,
+            "overdue": self.overdue,
+            "closed": self.closed,
+            "closed_on_time": self.closed_on_time,
+            "on_time_rate": round(100 * self.closed_on_time / self.closed) if self.closed else None,
+        }
+
+
+def deadline_rows(qs, *group_fields):
+    """(group values..., processing days, reception, resolution date, closed) of each issue."""
+    return annotate_deadline_inputs(qs).values_list(
+        *group_fields,
+        "_processing_days",
+        "_reception",
+        "resolution_date",
+        "status__final_status",
+        "status__rejected_status",
+    )
 
 
 def _breakdown(qs, id_field, name_field, empty_label):
@@ -121,6 +171,57 @@ def _trend(qs, start, end):
     }
 
 
+def _aging(qs):
+    """Issues in progress per age bracket, split on time / overdue."""
+    today = timezone.localdate()
+    open_qs = qs.filter(~CLOSED | Q(status__isnull=True))
+    overdue_ids = filter_overdue(open_qs).values("id")
+    counts = {}
+    for index, (low, high) in enumerate(AGE_BUCKETS):
+        bracket = Q(intake_date__date__lte=today - timedelta(days=low))
+        if high is not None:
+            bracket &= Q(intake_date__date__gte=today - timedelta(days=high))
+        counts[f"late_{index}"] = Count("id", filter=bracket & Q(id__in=overdue_ids))
+        counts[f"on_time_{index}"] = Count("id", filter=bracket & ~Q(id__in=overdue_ids))
+    figures = open_qs.aggregate(**counts)
+    rows = []
+    for index, (low, high) in enumerate(AGE_BUCKETS):
+        if high is None:
+            label = _("More than %(days)s days") % {"days": low - 1}
+        else:
+            label = _("%(low)s to %(high)s days") % {"low": low, "high": high}
+        rows.append({"label": label, "on_time": figures[f"on_time_{index}"], "late": figures[f"late_{index}"]})
+    return rows
+
+
+def _deadlines_by_level(qs):
+    """Per processing level (committee department): issues closed on time, open, overdue."""
+    today = timezone.localdate()
+    tallies, names = {}, {}
+    for department_id, name, days, reception, resolution, final, rejected in deadline_rows(
+        qs, "assignee__governmentworker__department_id", "assignee__governmentworker__department__name"
+    ):
+        names[department_id] = name or _("No committee")
+        tallies.setdefault(department_id, DeadlineTally()).add(days, reception, resolution, final or rejected, today)
+    rows = [{"id": key, "name": names[key], **tally.as_dict()} for key, tally in tallies.items()]
+    rows.sort(key=lambda row: (row["id"] is None, row["id"] or 0))
+    return rows
+
+
+def _escalations(qs):
+    figures = qs.aggregate(
+        escalated=Count("id", filter=Q(escalated_date__isnull=False)),
+        appeals=Count("id", filter=Q(appeal_status=True)),
+    )
+    figures["now_at"] = _breakdown(
+        qs.filter(escalated_date__isnull=False),
+        "assignee__governmentworker__department_id",
+        "assignee__governmentworker__department__name",
+        _("No committee"),
+    )
+    return figures
+
+
 def _overdue_list(qs):
     """The most overdue issues (working days past their deadline), most late first."""
     today = timezone.localdate()
@@ -179,4 +280,7 @@ def home_overview(user, params):
         "areas": areas,
         "area_path": area_path,
         "overdue": _overdue_list(qs),
+        "aging": _aging(qs),
+        "deadlines_by_level": _deadlines_by_level(qs),
+        "escalations": _escalations(qs),
     }
