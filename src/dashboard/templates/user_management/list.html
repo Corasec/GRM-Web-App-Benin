@@ -22,7 +22,7 @@
 				<tr>
 					<th>{% translate 'Photo' %}</th>
 					<th>{% translate 'Name' %}</th>
-					{% if user_type != grm_manager %}
+					{% if show_role_columns %}
 						<th>{% translate 'Role Info' %}</th>
 						<th>{% translate 'Administrative Level' %}</th>
 					{% endif %}
@@ -43,7 +43,7 @@
 							{% endif %}
 						</td>
 						<td>{{ item.user.name }}</td>
-						{% if user_type != grm_manager %}
+						{% if show_role_columns %}
 							<td>{{ item.role_info }}</td>
 							{% if item.user.facilitator %}
 								<td>{{ item.user.facilitator.administrative_region.hierarchical_name }}</td>

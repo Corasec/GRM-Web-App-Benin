@@ -31,7 +31,7 @@
 						<p>{% translate "Diagnostics" %}</p>
 					</a>
 				</li>
-				{% if user.grm_manager %}
+				{% if user.grm_manager or user.grm_supervisor %}
 					<li class="nav-item">
 						<a href="{% url 'dashboard:performance_diagnostics:dashboard' %}"
 						   class="nav-link {% if active_level1 == 'performance_diagnostics' %}active{% endif %}">
@@ -54,6 +54,7 @@
 						<p>{% translate "Search Issues" %}</p>
 					</a>
 				</li>
+				{% if user.grm_manager or user.governmentworker %}
 				<li class="nav-item">
 					<a href='#' id='enter-issue'
 					   class="nav-link {% if active_level1 == 'new_issue' %}active{% endif %}">
@@ -61,6 +62,7 @@
 						<p>{% translate 'New Issue' %}</p>
 					</a>
 				</li>
+				{% endif %}
 				{% if user.grm_manager %}
 					<li class="nav-item">
 						<a href="{% url 'dashboard:user_management:home' %}"

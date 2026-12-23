@@ -36,6 +36,8 @@ from dashboard.user_management.constants import (
     GRM_MANAGER_CHOICE,
     GRM_MANAGER_DISPLAY,
     MAP_USER_TYPE,
+    SUPERVISOR_CHOICE,
+    SUPERVISOR_DISPLAY,
     USER_CREATED_SUCCESS_MESSAGE,
     USER_UPDATED_SUCCESS_MESSAGE,
 )
@@ -46,6 +48,7 @@ from dashboard.user_management.forms import (
     GRMManagerCreationForm,
     PasswordConfirmForm,
     ResetUserPasswordForm,
+    SupervisorCreationForm,
     UserProfileForm,
     UserUpdateForm,
 )
@@ -72,6 +75,7 @@ class UserManagementTemplateView(PageMixin, UserManagementPermissionMixin, gener
 
         # Initialize forms
         context["grm_manager_form"] = GRMManagerCreationForm()
+        context["supervisor_form"] = SupervisorCreationForm()
         context["case_manager_form"] = CaseManagerCreationForm()
         context["facilitator_form"] = FacilitatorCreationForm()
 
@@ -98,6 +102,8 @@ class UserListView(UserManagementAndAJAXMixin, generic.ListView):
             queryset = queryset.filter(governmentworker__isnull=False)
         elif user_type == FACILITATOR_CHOICE:
             queryset = queryset.filter(facilitator__isnull=False)
+        elif user_type == SUPERVISOR_CHOICE:
+            queryset = queryset.filter(grm_supervisor=True)
 
         return queryset
 
@@ -129,6 +135,8 @@ class UserListView(UserManagementAndAJAXMixin, generic.ListView):
         context['users_with_type'] = users_with_type
         context['user_type'] = user_type
         context['grm_manager'] = GRM_MANAGER_CHOICE
+        # Dashboard-only accounts have no committee or village: no role / location columns.
+        context['show_role_columns'] = user_type not in (GRM_MANAGER_CHOICE, SUPERVISOR_CHOICE)
         return context
 
 
@@ -145,6 +153,8 @@ class CreateUserView(UserManagementAndAJAXMixin, generic.View):
             form = CaseManagerCreationForm(request.POST)
         elif user_type == FACILITATOR_CHOICE:
             form = FacilitatorCreationForm(request.POST)
+        elif user_type == SUPERVISOR_CHOICE:
+            form = SupervisorCreationForm(request.POST)
         else:
             return JsonResponse({"success": False, "errors": {"user_type": [_("Invalid user type.")]}})
 
@@ -243,6 +253,15 @@ class UserDetailView(PageMixin, UserManagementPermissionMixin, generic.DetailVie
                 'badge_color': 'badge-secondary',
                 'type_display': GRM_MANAGER_DISPLAY,
                 'description': _("Can view and create issues for all departments and add users."),
+            }
+        elif user.grm_supervisor:
+            user_type = SUPERVISOR_CHOICE
+            role_info = {
+                'badge_color': 'badge-info',
+                'type_display': SUPERVISOR_DISPLAY,
+                'description': _(
+                    "Read-only follow-up of every issue: statistics, inactive accounts, reminders and exports."
+                ),
             }
         elif hasattr(user, 'governmentworker'):
             user_type = CASE_MANAGER_CHOICE
@@ -402,6 +421,8 @@ class UserUpdateView(PageMixin, UserManagementPermissionMixin, generic.UpdateVie
 
         if user.grm_manager:
             user_type = GRM_MANAGER_CHOICE
+        elif user.grm_supervisor:
+            user_type = SUPERVISOR_CHOICE
         elif hasattr(user, 'governmentworker'):
             user_type = CASE_MANAGER_CHOICE
         elif hasattr(user, 'facilitator'):

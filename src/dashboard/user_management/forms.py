@@ -221,6 +221,22 @@ class GRMManagerCreationForm(BaseUserCreationForm):
         return user
 
 
+class SupervisorCreationForm(BaseUserCreationForm):
+    """Form for creating supervisor users (read-only follow-up, statistics, reminders, exports)."""
+
+    def save(self):
+        user = User.objects.create_user(
+            username=self.cleaned_data["username"],
+            email=self.cleaned_data["email"],
+            password=self.cleaned_data["password"],
+            first_name=self.cleaned_data["first_name"],
+            last_name=self.cleaned_data["last_name"],
+            phone_number=self.cleaned_data["phone_number"],
+            grm_supervisor=True,
+        )
+        return user
+
+
 class CaseManagerCreationForm(BaseUserCreationForm):
     """Form for creating Case Manager users."""
 

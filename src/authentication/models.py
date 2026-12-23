@@ -21,6 +21,13 @@ class User(AbstractUser):
     external_id = models.CharField(max_length=255, verbose_name="couchDB document _id", default=None, null=True)
     grm_manager = models.BooleanField(default=False)
     grm_owner = models.BooleanField(default=False)
+    # Supervision account (dashboard): reads every issue, the statistics and the inactive accounts,
+    # sends reminders and exports reports; never changes an issue nor the GRM set-up.
+    grm_supervisor = models.BooleanField(
+        default=False,
+        verbose_name=_("supervisor"),
+        help_text=_("Read-only follow-up of the issues on the dashboard: statistics, reminders, exports."),
+    )
     last_activity = models.DateTimeField(
         blank=True,
         null=True,

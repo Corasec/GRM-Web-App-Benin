@@ -38,6 +38,13 @@
 								<i class="fas fa-users"></i> {% translate 'Facilitator' %}
 							</a>
 						</li>
+						<li class="nav-item">
+							<a class="nav-link {% if active_tab == 'supervisor' %}active{% endif %}"
+							   id="supervisor-tab" data-toggle="tab" href="#supervisor" role="tab"
+							   data-user-type="supervisor">
+								<i class="fas fa-binoculars"></i> {% translate 'Supervisor' %}
+							</a>
+						</li>
 					</ul>
 
 					<!-- Tab Content -->
@@ -70,6 +77,41 @@
 								<div class="alert alert-info mt-3">
 									<i class="fas fa-info-circle"></i>
 									{% translate 'GRM Managers have full access to view and create issues across all departments, and can manage users.' %}
+								</div>
+								<button type="submit" class="btn btn-primary">
+									{{ add_user }}
+								</button>
+							</form>
+						</div>
+
+						<!-- Supervisor Tab -->
+						<div class="tab-pane fade {% if active_tab == 'supervisor' %}show active{% endif %}"
+							 id="supervisor" role="tabpanel">
+							<form id="supervisor-form" class="user-creation-form" data-user-type="supervisor">
+								{% csrf_token %}
+								<div class="row">
+									<div class="col-md-4">{% bootstrap_field supervisor_form.first_name %}</div>
+									<div class="col-md-4">{% bootstrap_field supervisor_form.last_name %}</div>
+									<div class="col-md-4">{% bootstrap_field supervisor_form.username %}</div>
+								</div>
+								<div class="row">
+									<div class="col-md-4">{% bootstrap_field supervisor_form.email %}</div>
+									<div class="col-md-4">{% bootstrap_field supervisor_form.phone_number %}</div>
+								</div>
+								<div class="row">
+									<div class="col-md-4">{% bootstrap_field supervisor_form.password %}</div>
+									<div class="col-md-4">{% bootstrap_field supervisor_form.confirm_password %}</div>
+									<div class="col-auto">
+										<button type="button" class="btn text-secondary toggle-passwords mt-4"
+												data-form-id="#supervisor-form"
+												title="{% translate "Show/hide password" %}">
+											<i class="fas fa-eye"></i>
+										</button>
+									</div>
+								</div>
+								<div class="alert alert-info mt-3">
+									<i class="fas fa-info-circle"></i>
+									{% translate 'Supervisors follow every issue read-only: statistics, inactive accounts, reminders and exports. They cannot change issues, the GRM configuration or user accounts.' %}
 								</div>
 								<button type="submit" class="btn btn-primary">
 									{{ add_user }}
@@ -353,7 +395,7 @@
 				];
 
                 // If it's a grm_manager, change the settings.
-                if (userType === 'grm_manager') {
+                if (userType === 'grm_manager' || userType === 'supervisor') {
 					columns = [1, 2];
 					columnDefs = [
 						{targets: 2, orderData: 3},

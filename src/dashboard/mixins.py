@@ -87,6 +87,32 @@ class UserManagementAndAJAXMixin(AccessMixin):
         return super().dispatch(request, *args, **kwargs)
 
 
+class SupervisionPermissionMixin(AccessMixin):
+    """Statistics, inactive accounts, reminders, exports: GRM managers and supervisors."""
+
+    def dispatch(self, request, *args, **kwargs):
+        from dashboard.grm.permissions import can_supervise
+
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
+        if not can_supervise(request.user):
+            raise PermissionDenied
+        return super().dispatch(request, *args, **kwargs)
+
+
+class SupervisionAndAJAXMixin(AccessMixin):
+    """AJAX endpoints of the supervision pages: GRM managers and supervisors (404 if not AJAX)."""
+
+    def dispatch(self, request, *args, **kwargs):
+        from dashboard.grm.permissions import can_supervise
+
+        if not request.user.is_authenticated or request.headers.get("x-requested-with") != "XMLHttpRequest":
+            raise Http404
+        if not can_supervise(request.user):
+            raise PermissionDenied
+        return super().dispatch(request, *args, **kwargs)
+
+
 class DataTableMixin:
     default_per_page = 10
 

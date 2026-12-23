@@ -56,6 +56,7 @@ class UserAdmin(BaseUserAdmin):
                     "is_staff",
                     "is_superuser",
                     "grm_manager",
+                    "grm_supervisor",
                     "groups",
                     "user_permissions",
                 )

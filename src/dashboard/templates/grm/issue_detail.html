@@ -41,7 +41,14 @@
 						</div>
 					</div>
 
-					{% bootstrap_field form.assignee layout='horizontal' %}
+					{% if read_only %}
+						<div class="row mr-2 mb-2">
+							<div class="col-md-3"><label class="label-align">{% translate 'Assigned to' %}</label></div>
+							<div class="col-md-9">{{ obj.assignee.name|default:"—" }}</div>
+						</div>
+					{% else %}
+						{% bootstrap_field form.assignee layout='horizontal' %}
+					{% endif %}
 					<div class="row mr-2 mb-2">
 						<div class="col-md-3">
 							<label class="label-align">

@@ -691,10 +691,12 @@
                         render: function (data, type, row) {
                             const userId = row.id;
                             let html = '<div class="btn-group btn-group-sm" role="group">';
+{% if user.grm_manager %}
                             html += `<a href="{% url 'dashboard:user_management:detail' 0 %}"  target="_blank"
                             class="btn btn-primary">
 								{{ _("View Profile")|escapejs }}
 							</a>`.replace("0", userId);
+{% endif %}
                             html += '</div>';
                             return html;
                         }
