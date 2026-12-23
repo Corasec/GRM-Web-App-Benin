@@ -25,6 +25,7 @@ from drf_yasg.views import get_schema_view
 from rest_framework import permissions
 
 from grm.cron_views import cron_check_issues
+from issues.attachment_access import AttachmentFileView
 
 handler400 = "dashboard.authentication.views.handler400"
 handler403 = "dashboard.authentication.views.handler403"
@@ -34,6 +35,7 @@ handler500 = "dashboard.authentication.views.handler500"
 urlpatterns = [
     path("_cron/check-issues", cron_check_issues, name="cron_check_issues"),
     path("admin/", admin.site.urls),
+    path("attachments/<str:token>/<str:filename>", AttachmentFileView.as_view(), name="attachment_file"),
     path("authentication/", include("authentication.urls")),
     path("issues/", include("issues.urls")),
     path("i18n/", include("django.conf.urls.i18n")),

@@ -199,6 +199,10 @@ MEDIA_ROOT = BASE_DIR / "media/"
 
 MEDIA_URL = "/media/"
 
+# Issue attachments are served through permission-checked views (issues/attachment_access.py).
+# Behind nginx, set to its internal location (e.g. /protected-media/) so nginx sends the file.
+ATTACHMENTS_ACCEL_PREFIX = os.environ.get("ATTACHMENTS_ACCEL_PREFIX", "")
+
 # Android package of the eMGP mobile app: only APKs of this app can be published (releases app)
 MOBILE_APP_PACKAGE = env("MOBILE_APP_PACKAGE", default="com.setcobj.grmapp")
 

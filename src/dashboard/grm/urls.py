@@ -15,6 +15,11 @@ urlpatterns = [
         name="delete_issue_attachment",
     ),
     path(
+        "issue-attachment-file/<int:issue>/<int:attachment>/",
+        views.IssueAttachmentFileView.as_view(),
+        name="issue_attachment_file",
+    ),
+    path(
         "issue-attachments/<int:issue>/",
         views.IssueAttachmentListView.as_view(),
         name="issue_attachments",

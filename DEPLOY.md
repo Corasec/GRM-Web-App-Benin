@@ -5,9 +5,15 @@ Production runs as Docker containers on a VM: **Django (gunicorn) + Celery worke
 ```
 Internet ──HTTPS──> domain provider ──HTTP──> VM:80 nginx ──> django-app:9000 (gunicorn)
                                                    ├─ /static/  (collected files)
-                                                   └─ /media/   (attachments, photos)
+                                                   └─ /media/   (photos, APKs)
                          celery-worker  celery-beat  ──> redis, db (PostgreSQL)
 ```
+
+Issue attachments are never served directly (`/media/attachments/` answers 404): Django checks the
+access (dashboard permissions, or the signed link the API gives to the mobile app) then nginx sends
+the file from its internal `/protected-media/` location (`X-Accel-Redirect`,
+`ATTACHMENTS_ACCEL_PREFIX` set in `docker-compose.yaml`). Updating the stack therefore means
+updating both `docker-compose.yaml` and `nginx/default.conf` on the VM.
 
 ---
 

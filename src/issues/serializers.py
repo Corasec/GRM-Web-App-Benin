@@ -30,6 +30,7 @@ from issues.confidentiality import (
     get_contact_information,
 )
 from issues.escalation import can_be_escalated
+from issues.attachment_access import signed_attachment_url
 from issues.models import (
     AdministrativeRegion,
     Citizen,
@@ -642,6 +643,15 @@ class IssueAttachmentSerializer(serializers.ModelSerializer):
             'deleted_date',
         ]
         read_only_fields = ['id', 'url', 'uploaded_by', 'created_date', 'updated_date', 'deleted_date']
+
+    def to_representation(self, instance):
+        # The file is reached through a signed link (direct /media/attachments/ access is closed);
+        # "file" keeps its name as last segment, as the mobile app expects.
+        data = super().to_representation(instance)
+        link = signed_attachment_url(instance, self.context.get("request"))
+        data["file"] = link
+        data["url"] = link
+        return data
 
 
 class IssueAttachmentCreateSerializer(serializers.ModelSerializer):

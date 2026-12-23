@@ -10,6 +10,9 @@ x-app: &app
   image: ${GRM_IMAGE:-cosobenin/grm-app:v.2.1.3}
   restart: always
   env_file: .env
+  environment:
+    # nginx internal location that sends attachment files (see nginx/default.conf)
+    ATTACHMENTS_ACCEL_PREFIX: /protected-media/
   volumes:
     # Attachments and photos: must survive image updates
     - media:/usr/appserver/media
