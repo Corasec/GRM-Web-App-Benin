@@ -34,7 +34,14 @@ class User(AbstractUser):
         blank=True,
         null=True,
         verbose_name=_("last activity"),
-        help_text=_("Last time the user performed any activity (login, comment, issue creation/modification)"),
+        help_text=_("Last action on the issues (creation, change, comment, attachment, escalation, export...)"),
+    )
+    last_seen = models.DateTimeField(
+        blank=True,
+        null=True,
+        db_index=True,
+        verbose_name=_("last use"),
+        help_text=_("Last use of the dashboard or of the mobile app (reading the issues included)"),
     )
     # eMGP app version last used by this account (``App-Version`` header of its API calls), to follow
     # up the phones that did not update (dashboard "Mobile app" page, Excel export).
@@ -74,17 +81,14 @@ class User(AbstractUser):
 
     def update_last_activity(self):
         """
-        Update last_activity to current time.
-        Should be called whenever the user performs any activity:
-        - Login
-        - Create/edit issue
-        - Add/edit/remove comment
-        - Add/remove attachment
+        Record an action on the issues (last action and last use, see ``authentication.activity``):
+        create/edit an issue, comment, attachment, accept/resolve/reject, escalate, reassign,
+        reveal a sensitive issue, export, reminder.
         """
         from django.utils import timezone
 
-        self.last_activity = timezone.now()
-        self.save(update_fields=['last_activity'])
+        self.last_activity = self.last_seen = timezone.now()
+        User.objects.filter(pk=self.pk).update(last_activity=self.last_activity, last_seen=self.last_seen)
 
     def delete(self, *args, **kwargs):
         """

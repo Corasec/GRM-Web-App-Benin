@@ -584,6 +584,7 @@
 
         // Initialize Inactive Users Table
         function initInactiveUsersTable() {
+            const last_action_label = '{{ _("Last action")|escapejs }}';
             // destroy previous instance if it exists
             if ($.fn.dataTable.isDataTable('#inactiveUsersTable')) {
                 $('#inactiveUsersTable').DataTable().destroy();
@@ -693,7 +694,8 @@
                         className: 'text-right',
                         render: function (data, type, row) {
                             const color = row.last_activity_color || 'secondary';
-                            return `<span class="badge bg-${color}">${data}</span>`;
+                            return `<span class="badge bg-${color}">${data}</span>` +
+                                `<small class="d-block text-muted">${last_action_label} : ${row.last_action}</small>`;
                         }
                     },
                     {

@@ -17,6 +17,16 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.views import generic
 
+from authentication.activity import (
+    ACTIVE,
+    ACTIVE_DAYS,
+    INACTIVE,
+    INACTIVE_DAYS,
+    LOW,
+    activity_level,
+    days_since,
+    not_seen_since_q,
+)
 from authentication.models import Facilitator, GovernmentWorker, User
 from common.utils.openai_connector import AIGRMDiagnosticsAnalyzer
 from dashboard.constants import (
@@ -437,8 +447,9 @@ class MobileAdoptionAPIView(SupervisionAndAJAXMixin, generic.View):
 
 class InactiveUsersAPIView(SupervisionAndAJAXMixin, DataTableMixin, generic.View):
     """
-    AJAX endpoint that returns JSON data for inactive case managers and facilitators.
-    Returns users who have not logged in for 7+ days (configurable via inactivity_threshold parameter).
+    AJAX endpoint that returns JSON data for inactive committee and facilitator accounts: active
+    accounts without any use (dashboard, mobile app, reading the issues included) for 7+ days
+    (``inactivity_threshold``). See ``authentication.activity``.
     """
 
     def get(self, request, *args, **kwargs):
@@ -451,18 +462,16 @@ class InactiveUsersAPIView(SupervisionAndAJAXMixin, DataTableMixin, generic.View
     def get_base_queryset(self, request):
         role_filter = request.GET.get('role_filter')
         if role_filter == 'government_worker':
-            ids = list(GovernmentWorker.objects.values_list('user_id', flat=True))
+            accounts = Q(governmentworker__isnull=False)
         elif role_filter == 'facilitator':
-            ids = list(Facilitator.objects.values_list('user_id', flat=True))
+            accounts = Q(facilitator__isnull=False)
         else:
-            gw = set(GovernmentWorker.objects.values_list('user_id', flat=True))
-            fac = set(Facilitator.objects.values_list('user_id', flat=True))
-            ids = list(gw | fac)
+            accounts = Q(governmentworker__isnull=False) | Q(facilitator__isnull=False)
 
-        cutoff = timezone.now() - timezone.timedelta(days=self.parse_int(request.GET.get('inactivity_threshold'), 7))
+        threshold = self.parse_int(request.GET.get('inactivity_threshold'), ACTIVE_DAYS)
         qs = (
-            User.objects.filter(id__in=ids)
-            .filter(Q(last_activity__lt=cutoff) | Q(last_activity__isnull=True))
+            User.objects.filter(accounts, is_active=True)
+            .filter(not_seen_since_q(threshold))
             .select_related(
                 'governmentworker',
                 'governmentworker__administrative_region',
@@ -518,8 +527,8 @@ class InactiveUsersAPIView(SupervisionAndAJAXMixin, DataTableMixin, generic.View
         if sort_by == 'last_activity':
             users.sort(
                 key=lambda u: (
-                    u.last_activity
-                    if u.last_activity is not None
+                    u.last_seen
+                    if u.last_seen is not None
                     else timezone.datetime.min.replace(tzinfo=dt_timezone.utc)
                 ),
                 reverse=(sort_dir == 'desc'),
@@ -528,14 +537,7 @@ class InactiveUsersAPIView(SupervisionAndAJAXMixin, DataTableMixin, generic.View
         if sort_by == 'performance':
 
             def perf_value(u):
-                last_activity_days = self._calculate_last_activity_days(u)
-                perf = self._calculate_performance_rating(last_activity_days)
-                label = perf.get('label', '')
-                if 'Active' in str(label):
-                    return 3
-                if 'Low' in str(label):
-                    return 2
-                return 1
+                return {ACTIVE: 3, LOW: 2, INACTIVE: 1}.get(activity_level(u.last_seen), 0)
 
             users.sort(key=lambda u: perf_value(u), reverse=(sort_dir == 'desc'))
             return users
@@ -566,8 +568,10 @@ class InactiveUsersAPIView(SupervisionAndAJAXMixin, DataTableMixin, generic.View
             'photo_url': user.photo.url if getattr(user, 'photo', None) else None,
             'role': role,
             'role_type': role_type,
+            # Last use (what the inactivity is based on) and last action on the issues
             'last_activity': last_activity_display,
             'last_activity_color': last_activity_color,
+            'last_action': self._format_last_activity(days_since(user.last_activity)),
             'open_issues_count': open_issues_count,
             'open_issues_color': open_issues_color,
             'performance_rating': performance_rating.get('label'),
@@ -577,15 +581,9 @@ class InactiveUsersAPIView(SupervisionAndAJAXMixin, DataTableMixin, generic.View
 
     def _calculate_last_activity_days(self, user):
         """
-        Calculate days since last activity using the dedicated last_activity field.
-        Returns the number of days since the most recent activity.
+        Days since the last use of the account (dashboard or mobile app), ``None`` if never.
         """
-        if not user.last_activity:
-            return None
-
-        now = timezone.now()
-        duration = now - user.last_activity
-        return duration.days
+        return days_since(user.last_seen)
 
     def _format_last_activity(self, days):
         """Format last activity for display"""
@@ -625,16 +623,16 @@ class InactiveUsersAPIView(SupervisionAndAJAXMixin, DataTableMixin, generic.View
 
     def _calculate_performance_rating(self, last_activity_days):
         """
-        Calculate performance rating based on last activity days.
-        Active: < 7 days, Low Activity: 7-20 days, Inactive: > 20 days
+        Rating from the days since the last use (``authentication.activity`` levels):
+        active under 7 days, low activity up to 30 days, inactive beyond or never.
         """
 
-        if last_activity_days is None or last_activity_days > 20:
+        if last_activity_days is None or last_activity_days > INACTIVE_DAYS:
             return {'label': LABEL_INACTIVE, 'color': COLOR_SECONDARY, 'icon': ICON_ALERT}
-        elif last_activity_days < 7:
+        elif last_activity_days < ACTIVE_DAYS:
             return {'label': LABEL_ACTIVE, 'color': COLOR_PRIMARY, 'icon': ICON_CHECK}
 
-        # Low Activity: 7-20 days
+        # Low activity: 7-30 days
         return {'label': LABEL_LOW_ACTIVITY, 'color': COLOR_WARNING, 'icon': ICON_ALERT}
 
 
@@ -702,6 +700,7 @@ class SendBulkNotificationAPIView(SupervisionAndAJAXMixin, generic.View):
                 }
                 return JsonResponse(context, status=status)
 
+            request.user.update_last_activity()
             results = NotificationService.send_bulk_notifications(
                 user_ids=user_ids, message=message, sent_by=request.user
             )
@@ -912,15 +911,14 @@ class TableAIInsightAPIView(SupervisionAndAJAXMixin, generic.View):
         from authentication.models import Facilitator, GovernmentWorker
 
         # Get inactive users (7+ days)
-        cutoff = timezone.now() - timezone.timedelta(days=7)
 
         gw_ids = set(GovernmentWorker.objects.values_list('user_id', flat=True))
         fac_ids = set(Facilitator.objects.values_list('user_id', flat=True))
         all_ids = list(gw_ids | fac_ids)
 
         users_qs = (
-            User.objects.filter(id__in=all_ids)
-            .filter(Q(last_activity__lt=cutoff) | Q(last_activity__isnull=True))
+            User.objects.filter(id__in=all_ids, is_active=True)
+            .filter(not_seen_since_q(ACTIVE_DAYS))
             .select_related('governmentworker', 'facilitator')
             .annotate(
                 open_issues_count=Count(
@@ -959,10 +957,7 @@ class TableAIInsightAPIView(SupervisionAndAJAXMixin, generic.View):
                 role = 'Unknown'
 
             # Calculate days inactive
-            if user.last_activity:
-                days_inactive = (timezone.now() - user.last_activity).days
-            else:
-                days_inactive = None
+            days_inactive = days_since(user.last_seen)
 
             users_data.append(
                 {

@@ -97,9 +97,9 @@ class BaseLoginAPIView(APIView):
         # Get or create token for the user
         token, _ = Token.objects.get_or_create(user=user)
 
-        # Update last_login and last_activity
-        user.last_login = user.last_activity = timezone.now()
-        user.save(update_fields=['last_login', 'last_activity'])
+        # Login = a use of the app (last use), not an action on the issues
+        user.last_login = user.last_seen = timezone.now()
+        user.save(update_fields=['last_login', 'last_seen'])
 
         return Response(
             {
@@ -1159,8 +1159,8 @@ class FacilitatorCredentialUpdateAPIView(APIView):
             )
 
         user.set_password(response_data['password'])
-        user.last_login = user.last_activity = timezone.now()
-        user.save(update_fields=['password', 'last_login', 'last_activity'])
+        user.last_login = user.last_seen = timezone.now()
+        user.save(update_fields=['password', 'last_login', 'last_seen'])
 
         user = authenticate(username=response_data['username'], password=response_data['password'])
         token, _ = Token.objects.get_or_create(user=user)

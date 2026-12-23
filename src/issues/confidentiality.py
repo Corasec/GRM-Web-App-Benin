@@ -107,4 +107,5 @@ def client_ip(request):
 def log_sensitive_access(request, issue, kind):
     from issues.models import SensitiveDataAccess
 
+    request.user.update_last_activity()
     return SensitiveDataAccess.objects.create(user=request.user, issue=issue, kind=kind, ip_address=client_ip(request))

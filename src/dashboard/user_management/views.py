@@ -10,6 +10,7 @@ from django.utils.translation import gettext_lazy as _
 from django.views import generic
 
 from authentication.importer import AccountsImportError, import_accounts
+from authentication.activity import ACTIVE_DAYS, INACTIVE_DAYS, days_since
 from authentication.models import User
 from authentication.utils import get_validation_code
 from dashboard.constants import (
@@ -335,23 +336,16 @@ class UserDetailView(PageMixin, UserManagementPermissionMixin, generic.DetailVie
             'rejected_issues': rejected_count,
             'resolution_rate': resolution_rate,
             'last_activity_display': last_activity_display,
+            'last_action_display': self._format_last_activity(days_since(user.last_activity)),
             'last_activity_days': last_activity_days,
             'activity_level': activity_level,
         }
 
     def _calculate_last_activity_days(self, user):
         """
-        Calculate days since last activity.
-
-        Returns:
-            int or None: Number of days since last activity, None if never active
+        Days since the last use of the account (dashboard or mobile app), None if never used.
         """
-        if not user.last_activity:
-            return None
-
-        now = timezone.now()
-        duration = now - user.last_activity
-        return duration.days
+        return days_since(user.last_seen)
 
     def _format_last_activity(self, days):
         """
@@ -378,17 +372,17 @@ class UserDetailView(PageMixin, UserManagementPermissionMixin, generic.DetailVie
         Returns:
             dict: Activity level with label, color, and icon
         """
-        if last_activity_days is None or last_activity_days > 20:
+        if last_activity_days is None or last_activity_days > INACTIVE_DAYS:
             return {
                 'label': LABEL_INACTIVE,
                 'color': COLOR_SECONDARY,
                 'badge_color': 'badge-secondary',
                 'icon': ICON_ALERT,
             }
-        elif last_activity_days < 7:
+        elif last_activity_days < ACTIVE_DAYS:
             return {'label': LABEL_ACTIVE, 'color': COLOR_PRIMARY, 'badge_color': 'badge-primary', 'icon': ICON_CHECK}
         else:
-            # Low Activity: 7-20 days
+            # Low activity: 7-30 days
             return {
                 'label': LABEL_LOW_ACTIVITY,
                 'color': COLOR_WARNING,

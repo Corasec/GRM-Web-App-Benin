@@ -63,9 +63,9 @@ class LoginAPIViewTest(APITestCase):
         token = Token.objects.get(user=self.user)
         assert token.key == response.data['token']
 
-        # Check last_login and last_activity was updated
+        # Login = a use of the app (last use), not an action on the issues
         self.user.refresh_from_db()
-        assert self.user.last_login == self.user.last_activity
+        assert self.user.last_login == self.user.last_seen
         assert self.user.last_login >= before
 
     def test_invalid_username(self):

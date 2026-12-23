@@ -74,6 +74,7 @@ class IssueListTest(DashboardTestCase):
         for _ in range(3):
             self.issue(assignee=worker)
         self.client.force_login(self.manager)
+        self.client.get(self.url, HTTP_X_REQUESTED_WITH="XMLHttpRequest")  # records the last use once
         with CaptureQueriesContext(connection) as few:
             self.client.get(self.url, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
         for _ in range(20):
