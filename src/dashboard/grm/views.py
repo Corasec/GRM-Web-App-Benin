@@ -535,6 +535,24 @@ class IssueListView(LoginRequiredAndAJAXRequestMixin, generic.View):
     template_name = "grm/issue_list.html"
     context_object_name = "issues"
 
+    @staticmethod
+    def visible_issues_q(user):
+        """
+        Issues the user may see in the list, in line with the issue detail rule
+        (``user_can_access_issue``): a GRM manager sees every issue; any other account sees the
+        issues assigned to it, plus, for a department head, the issues of its department's
+        categories in its region and below. An account without any of these sees nothing.
+        """
+        if getattr(user, "grm_manager", False):
+            return Q()
+        visible = Q(assignee=user)
+        worker = getattr(user, "governmentworker", None)
+        if worker is not None and getattr(worker.department, "head_id", None) == user.id:
+            visible |= Q(category__assigned_department__department=worker.department) & Q(
+                administrative_region__in=worker.administrative_region.get_descendant_ids()
+            )
+        return visible
+
     def get(self, request, *args, **kwargs):
 
         offset = int(self.request.GET.get("offset", 10))
@@ -566,41 +584,15 @@ class IssueListView(LoginRequiredAndAJAXRequestMixin, generic.View):
         if status:
             and_filters.append({"status": int(status)})
 
-        or_filters = []
-
-        user = self.request.user
-        head_q = Q()
-        if hasattr(user, "governmentworker"):
-            worker = user.governmentworker
-            dept = worker.department
-            is_head = getattr(dept, "head_id", None) == user.id
-
-            # Always allow if the user is the assignee
-            or_filters.append({"assignee": user})
-
-            # If head, apply BOTH conditions (category assigned to dept AND region in hierarchy)
-            if is_head:
-                head_q = Q(category__assigned_department__department=dept) & Q(
-                    administrative_region__in=worker.administrative_region.get_descendant_ids()
-                )
-        if code:
-            or_filters += [
-                {"internal_code__icontains": code},
-                {"tracking_code__icontains": code},
-            ]
-
         and_query = Q()
         for f in and_filters:
             and_query &= Q(**f)
 
-        or_query = Q()
-        for f in or_filters:
-            or_query |= Q(**f)
+        # The code is a filter like the others: it narrows the list, never widens it.
+        if code:
+            and_query &= Q(internal_code__icontains=code) | Q(tracking_code__icontains=code)
 
-        # Combine with head rule clause (AND inside, OR with other parts)
-        or_query |= head_q
-
-        final_query = and_query & or_query
+        final_query = and_query & self.visible_issues_q(self.request.user)
 
         qs = Issue.objects.filter(final_query).order_by('-intake_date', '-id')
 
