@@ -16,7 +16,7 @@ screen. Rules:
 from datetime import date
 from io import BytesIO
 
-from django.db.models import Avg, Count
+from django.db.models import Count
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from openpyxl import Workbook
@@ -25,7 +25,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 from authentication.models import User
-from dashboard.diagnostics.overview import RESOLVED, home_overview
+from dashboard.diagnostics.overview import home_overview
 from dashboard.grm.issue_queries import filter_issues, int_param, order_issues
 from dashboard.grm.permissions import can_view_all_issues
 from dashboard.performance_diagnostics.followup import commune_deadlines, mobile_adoption
@@ -307,19 +307,6 @@ def _merge(rows):
     return sorted(merged.items(), key=lambda item: -item[1])
 
 
-def satisfaction(qs):
-    """Ratings (1 to 5) given on resolved issues."""
-    resolved = qs.filter(RESOLVED)
-    counts = {row["rating"]: row["count"] for row in resolved.values("rating").annotate(count=Count("id"))}
-    rated = resolved.filter(rating__gte=1, rating__lte=5)
-    average = rated.aggregate(value=Avg("rating"))["value"]
-    return {
-        "ratings": [(score, counts.get(score, 0)) for score in range(5, 0, -1)],
-        "not_rated": sum(count for score, count in counts.items() if not 1 <= (score or 0) <= 5),
-        "average": round(average, 2) if average is not None else None,
-    }
-
-
 def _share(part, total):
     return round(100 * part / total, 1) if total else None
 
@@ -330,7 +317,6 @@ def export_statistics(request, params):
     data = home_overview(user, params)
     qs = filter_issues(user, params)
     profile = complainant_profile(qs)
-    ratings = satisfaction(qs)
     communes = commune_deadlines(user, params)
     adoption = mobile_adoption()
     k = data["kpis"]
@@ -413,16 +399,6 @@ def export_statistics(request, params):
     profile_rows += [(_("Follow-up chosen"), label, count, _share(count, total)) for label, count in profile["contacts"]]
     _table(workbook, _("Complainants"), [_("Criterion"), _("Value"), count_label, share_label], profile_rows,
            widths=[16, 30, 12, 12])
-    rated_total = sum(count for _score, count in ratings["ratings"])
-    satisfaction_rows = [
-        (_("%(score)s / 5") % {"score": score}, count, _share(count, rated_total)) for score, count in ratings["ratings"]
-    ]
-    satisfaction_rows += [
-        (_("Not rated"), ratings["not_rated"], None),
-        (_("Average rating"), ratings["average"], None),
-    ]
-    _table(workbook, _("Satisfaction"), [_("Rating (resolved issues)"), count_label, share_label],
-           satisfaction_rows, widths=[28, 12, 12])
     adoption_rows = [
         (
             group["label"], group["total"], group["active_7"], group["active_30"], group["never"], group["outdated"]
