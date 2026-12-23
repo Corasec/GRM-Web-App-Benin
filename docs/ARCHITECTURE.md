@@ -35,7 +35,6 @@ flowchart TB
     subgraph data["Data stores"]
         PG[("PostgreSQL<br/>system of record")]
         CDB[("CouchDB — DEPRECATED<br/>legacy source + attachments")]
-        PC[("Pinecone<br/>semantic search index")]
     end
 
     subgraph workers["Background processing"]
@@ -78,7 +77,7 @@ flowchart TB
 | UI | Django templates + Bootstrap 4, server-rendered |
 | Primary database | PostgreSQL (`DATABASE_URL`) |
 | Secondary store | ⚠️ CouchDB — **deprecated**; legacy-migration source + file attachments. Not needed for a fresh deployment (see §3) |
-| Vector search | Pinecone |
+| Text search | PostgreSQL full-text search (issue list); no external search service |
 | Background jobs | Celery + Celery Beat, `django_celery_beat` / `django_celery_results` |
 | i18n | Django i18n with a custom locale middleware (`grm/middleware/locale.py`) |
 | Deployment | Vercel (web) + separate Celery containers (`docker-compose.celery.yml`) |
@@ -110,7 +109,7 @@ What still depends on it, in a deployment that carries legacy data:
 
 **Migrating away** means: making the `COUCHDB_*` settings optional, re-homing attachments to object storage, retiring the ETL import once the legacy data is in, and dropping the `external_id` coupling.
 
-**Pinecone** holds vector embeddings of issue text, populated by `etl_upload_issues_to_pinecone` and queried by the semantic search feature. `Issue.vectorized` tracks whether a given issue has been indexed.
+The issue list searches the issue text with PostgreSQL full-text search (French configuration). The former Pinecone semantic search, which sent issue text to an external service, was removed; `Issue.vectorized` is a leftover of it.
 
 ---
 
@@ -122,15 +121,15 @@ Django apps under `src/` (`CREATED_APPS` in [grm/settings.py](../src/grm/setting
 |---|---|
 | **`issues`** | The core domain: `Issue` and its whole taxonomy, plus the public REST API |
 | **`authentication`** | Custom `User` model and the three role profiles |
-| **`dashboard`** | The staff web UI — case management, analytics, user admin, search, settings |
+| **`dashboard`** | The staff web UI — case management, analytics, user admin, settings |
 | **`wizard`** | First-run configuration; blocks the app until completed |
-| **`etl`** | Imports from CouchDB (⚠️ deprecated source), indexes into Pinecone, logs each run |
+| **`etl`** | Imports from CouchDB (⚠️ deprecated source), logs each run |
 | **`integrations`** | Pluggable SMS/email providers, templates, rules, webhooks |
-| **`common`** | Shared utilities (`openai_connector`, `pinecone_connector`) |
+| **`common`** | Shared utilities (`openai_connector`: optional AI insight on aggregated figures) |
 
 `dashboard` is itself split into sub-apps, routed in [dashboard/urls.py](../src/dashboard/urls.py):
 
-`authentication` (login, error handlers) · `diagnostics` (home + issue statistics) · `grm` (**case management — the main working surface**) · `search` (semantic search) · `user_management` (staff CRUD) · `performance_diagnostics` (KPIs, AI insight, bulk notifications) · `settings` · `adls` · `subprojects` (**currently disabled** — commented out in the URL config).
+`authentication` (login, error handlers) · `diagnostics` (home + issue statistics) · `grm` (**case management — the main working surface**) · `user_management` (staff CRUD) · `performance_diagnostics` (KPIs, AI insight, bulk notifications) · `settings` · `adls` · `subprojects` (**currently disabled** — commented out in the URL config).
 
 ---
 
@@ -223,8 +222,7 @@ Two layers coexist:
 
 - **Diagnostics** — home dashboard and issue statistics.
 - **Performance diagnostics** — KPI metrics, regional performance, status bottlenecks, inactive-user detection and **bulk notifications**, backed by precomputed metric tables (`dashboard/models.py`) that Celery refreshes on a sharded schedule.
-- **AI insight** (`api_ai_insight`) — narrative interpretation of the metrics via OpenAI.
-- **Semantic search** (`dashboard/search`) — natural-language search over grievances using Pinecone embeddings, with graceful degradation when Pinecone is not configured.
+- **AI insight** (`api_ai_insight`) — optional narrative interpretation of the aggregated metrics via OpenAI; its buttons are hidden when `OPENAI_API_KEY` is empty.
 
 ### 7.5 First-run configuration wizard
 

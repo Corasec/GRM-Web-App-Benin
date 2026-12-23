@@ -38,7 +38,6 @@ africastalking==1.2.9
 
 # AI and semantic search
 openai==2.54.0
-pinecone==8.1.2
 
 # HTTP
 requests==2.34.2

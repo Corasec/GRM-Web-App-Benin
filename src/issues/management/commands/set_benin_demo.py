@@ -13,7 +13,7 @@ Log in on the dashboard using **email** ``DEMO_EMAIL`` and password ``DEMO_PASSW
 
 Edit the module-level constants for demo credentials, facilitator count, demo issue count (default **75**),
 attachment probability, or ``CASE_MANAGER_PASSWORD``. Set ``NUM_DEMO_ISSUES`` to ``0`` to skip
-facilitators, org structure (workers/heads), issues, metrics aggregation, and Pinecone upload.
+facilitators, org structure (workers/heads), issues and metrics aggregation.
 """
 
 import logging
@@ -21,7 +21,6 @@ import random
 from datetime import timedelta
 from typing import List, Tuple
 
-from django.conf import settings
 from django.core.files.base import ContentFile
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
@@ -29,7 +28,6 @@ from django.db import transaction
 from django.utils import timezone
 
 from authentication.models import Facilitator, GovernmentWorker, User
-from common.utils.pinecone_connector import PineconeConnector
 from grm.constants import ANONYMOUS_CHOICE, FEWER_ISSUES_CHOICE, LOW_CHOICE
 from issues.management.data.benin_communes import (
     COMMUNES,
@@ -115,29 +113,6 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         if self._database_has_app_data():
-            # If the demo was seeded previously (DB not empty), we still sometimes want to refresh
-            # Pinecone vectors after enabling env vars on Vercel.
-            demo_resync = str(getattr(settings, "DEMO_PINECONE_RESYNC", "") or "").strip().lower() in (
-                "1",
-                "true",
-                "yes",
-                "on",
-            )
-            pinecone_key = str(getattr(settings, "PINECONE_API_KEY", "") or "").strip()
-            if demo_resync and pinecone_key:
-                try:
-                    namespace = "benin-demo"
-                    self.stdout.write(
-                        self.style.NOTICE("DB has data; DEMO_PINECONE_RESYNC is enabled. Resyncing Pinecone…")
-                    )
-                    PineconeConnector().delete_all_vectors(namespace=namespace)
-                    Issue.objects.filter(confirmed=True).update(vectorized=False)
-                    call_command("etl_upload_issues_to_pinecone", namespace=namespace)
-                    self.stdout.write(self.style.SUCCESS("Pinecone resync finished."))
-                except Exception as exc:
-                    self.stdout.write(self.style.ERROR(f"Pinecone resync failed: {exc}"))
-                    logger.exception("Pinecone resync from set_benin_demo")
-
             self.stdout.write(
                 self.style.WARNING(
                     "Database already contains data (users, regions, issues, statuses, or levels); "
@@ -583,7 +558,7 @@ class Command(BaseCommand):
         self.stdout.write(self.style.NOTICE(f"Wizard: marked {n} section(s) as completed for demo access."))
 
     def _seed_conference_demo(self) -> None:
-        """Facilitators, confirmed issues (citizens, attachments, status history), metrics, optional Pinecone."""
+        """Facilitators, confirmed issues (citizens, attachments, status history), metrics."""
         random.seed(42)
         self._demo_last_activity_i = 0
         facilitator_rows = self._create_facilitators()
@@ -1067,28 +1042,6 @@ class Command(BaseCommand):
         )
         call_command("populate_region_performance_metrics")
         call_command("populate_status_bottlenecks", "--no-lock")
-
-        pinecone_key = str(getattr(settings, "PINECONE_API_KEY", "") or "").strip()
-        if pinecone_key:
-            try:
-                # Keep Pinecone search consistent across re-seeds:
-                # 1) clear existing vectors in the demo namespace
-                # 2) ensure issues are marked non-vectorized so uploader re-sends them
-                namespace = "benin-demo"
-                PineconeConnector().delete_all_vectors(namespace=namespace)
-                Issue.objects.filter(confirmed=True).update(vectorized=False)
-                call_command("etl_upload_issues_to_pinecone", namespace=namespace)
-                self.stdout.write(self.style.SUCCESS("Pinecone upload finished (confirmed, non-vectorized issues)."))
-            except Exception as exc:
-                self.stdout.write(self.style.ERROR(f"Pinecone upload failed (search may stay empty): {exc}"))
-                logger.exception("etl_upload_issues_to_pinecone from set_benin_demo")
-        else:
-            self.stdout.write(
-                self.style.NOTICE(
-                    "PINECONE_API_KEY is empty: configure .env and run "
-                    "`python manage.py etl_upload_issues_to_pinecone` for semantic search."
-                )
-            )
 
     def _create_facilitators(self) -> List[Tuple[User, AdministrativeRegion]]:
         """Dashboard login remains on the demo manager; facilitators seed realistic reporters."""

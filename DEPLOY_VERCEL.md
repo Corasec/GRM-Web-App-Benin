@@ -16,7 +16,7 @@ Vercel runs Django as a single serverless function. Celery workers and beat are 
 
 Every deploy runs `migrate` then `set_benin_demo`. The demo command only seeds when the database is still empty; existing data is left unchanged.
 
-**Bundle size:** `sentence-transformers` was removed from `requirements.txt` because it pulls PyTorch and exceeds Vercel’s ~500 MB function limit. Embeddings use the Hugging Face Inference API (`HUGGINGFACE_*` settings), not local models.
+**Bundle size:** `sentence-transformers` was removed from `requirements.txt` because it pulls PyTorch and exceeds Vercel’s ~500 MB function limit. The semantic search (Pinecone, Hugging Face) was removed since: the issue list uses PostgreSQL full-text search.
 
 ## 2. Required environment variables
 
