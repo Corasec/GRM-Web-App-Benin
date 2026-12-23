@@ -95,6 +95,25 @@
 							{% endif %}
 						</div>
 					</div>
+					<div class="row mr-2 mb-2" id="issue-current-status">
+						<div class="col-md-3">
+							<label class="label-align">{% translate 'Status' %}</label>
+						</div>
+						<div class="col-md-9">{{ obj.status.name|default:"—" }}</div>
+					</div>
+					<div class="row mr-2 mb-2" id="issue-deadline">
+						<div class="col-md-3">
+							<label class="label-align">{% translate 'Deadline' %}</label>
+						</div>
+						<div class="col-md-9">
+							{% if deadline %}
+								{{ deadline|date:"d/m/Y" }}
+								{% if overdue %}<span class="badge badge-danger ml-1">{% translate 'Overdue' %}</span>{% endif %}
+							{% else %}
+								—
+							{% endif %}
+						</div>
+					</div>
 					<div class="row mr-2 mb-2">
 						<div class="col-md-3">
 							<label class="label-align">
@@ -236,7 +255,7 @@
 			<div class="card mh-750">
 				<div class="card-header">
 					<h3 class="card-title">
-						{% translate 'Steps Taken' %}
+						{% translate 'History of the complaint' %}
 					</h3>
 				</div>
 				{% if enable_add_comment %}
@@ -263,7 +282,7 @@
 				<div class="card-body overflow-y-auto">
 					<div class="overlay-wrapper">
 						<div id="comments">
-							{% include 'grm/issue_comments.html' with comments=comments colors=colors %}
+							{% include 'grm/issue_timeline.html' %}
 						</div>
 						<div class="overlay" id="load-comments-spin">
 							<i class="fas fa-2x fa-sync-alt fa-spin"></i>

@@ -2992,6 +2992,7 @@ class IssueUpdateAPIView(UpdateAPIView):
 
             serializer = self.get_serializer(instance, data=request.data, partial=True)
             if serializer.is_valid():
+                instance.timeline_user = request.user
                 updated_issue = serializer.save()
 
                 # Update last_activity for issue modification
