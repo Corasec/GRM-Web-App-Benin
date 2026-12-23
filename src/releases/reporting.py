@@ -194,7 +194,7 @@ def build_follow_up_workbook(rows=None):
     summary.append([])
     _write_table(
         summary,
-        [_("Department"), _("Accounts to follow up"), _("Accounts")],
+        [_("Administrative department"), _("Accounts to follow up"), _("Accounts")],
         [[name, counts["follow_up"], counts["total"]] for name, counts in departments],
         [30, 22, 12],
     )

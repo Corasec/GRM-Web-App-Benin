@@ -71,13 +71,11 @@ msgstr "dernière activité"
 msgid ""
 "Last time the user performed any activity (login, comment, issue creation/"
 "modification)"
-msgstr ""
-"Dernière activité de l'utilisateur (connexion, commentaire, création/"
-"modification d'un problème)"
+msgstr "Dernière activité de l'utilisateur (connexion, commentaire, création/modification d'une plainte)"
 
 #: authentication/models.py:135
 msgid "department"
-msgstr "département"
+msgstr "comité"
 
 #: authentication/models.py:139
 msgid "administrative region"
@@ -85,11 +83,11 @@ msgstr "région administrative"
 
 #: authentication/models.py:143
 msgid "Government Worker"
-msgstr "Employé du Gouvernement"
+msgstr "Compte de comité"
 
 #: authentication/models.py:144
 msgid "Government Workers"
-msgstr "Travailleurs du Gouvernement"
+msgstr "Comptes de comité"
 
 #: authentication/models.py:179 authentication/models.py:194
 #: issues/models.py:35 issues/models.py:63 issues/models.py:216
@@ -204,7 +202,7 @@ msgstr "N/A"
 
 #: dashboard/constants.py:50
 msgid "WAU"
-msgstr "UAH"
+msgstr "UAS"
 
 #: dashboard/constants.py:50
 msgid "MAU"
@@ -305,15 +303,15 @@ msgstr "Date d'enregistrement"
 
 #: dashboard/grm/forms.py:133
 msgid "Date when the issue was recorded on the GRM"
-msgstr "Date à laquelle la réclamation a été enregistrée sur le eMGP"
+msgstr "Date à laquelle la plainte a été enregistrée dans l'eMGP"
 
 #: dashboard/grm/forms.py:136
 msgid "Date of issue"
-msgstr "Date du Problème"
+msgstr "Date des faits"
 
 #: dashboard/grm/forms.py:138
 msgid "Date when the issue occurred"
-msgstr "Date à laquelle le problème est survenu"
+msgstr "Date à laquelle les faits se sont produits"
 
 #: dashboard/grm/forms.py:140
 msgid "What are you reporting"
@@ -321,11 +319,11 @@ msgstr "Que signalez-vous"
 
 #: dashboard/grm/forms.py:141
 msgid "The sub type of grievance"
-msgstr "Le sous-type de la réclamation"
+msgstr "Le sous-type de la plainte"
 
 #: dashboard/grm/forms.py:142
 msgid "The category of grievance"
-msgstr "La catégorie de la réclamation"
+msgstr "La catégorie de la plainte"
 
 #: dashboard/grm/forms.py:143
 #: dashboard/templates/grm/new_issue_confirmation.html:131 issues/models.py:220
@@ -344,11 +342,11 @@ msgstr "Type/Secteur d'investissement"
 
 #: dashboard/grm/forms.py:156
 msgid "Briefly describe the issue"
-msgstr "Décrivez brièvement le problème"
+msgstr "Décrivez brièvement la plainte"
 
 #: dashboard/grm/forms.py:158
 msgid "Please describe the issue"
-msgstr "S'il vous plaît décrivez le problème"
+msgstr "Veuillez décrire la plainte"
 
 #: dashboard/grm/forms.py:161
 msgid "Current event or multiple occurrences"
@@ -368,11 +366,11 @@ msgstr "Niveau Administratif"
 
 #: dashboard/grm/forms.py:239
 msgid "Briefly describe the issue location"
-msgstr "Décrivez brièvement l'emplacement du problème"
+msgstr "Décrivez brièvement le lieu de la plainte"
 
 #: dashboard/grm/forms.py:243
 msgid "Please describe the issue location"
-msgstr "S'il vous plaît décrivez l'emplacement du problème"
+msgstr "Veuillez décrire le lieu de la plainte"
 
 #: dashboard/grm/forms.py:286
 msgid "Start Date"
@@ -384,7 +382,7 @@ msgstr "Date de fin"
 
 #: dashboard/grm/forms.py:288
 msgid "ID Number / Access Code"
-msgstr "Nombre ID / Code d'accès"
+msgstr "N° de plainte / code d'accès"
 
 #: dashboard/grm/forms.py:315 dashboard/templates/grm/review_issues.html:44
 #: dashboard/templates/grm/review_issues.html:238
@@ -410,7 +408,7 @@ msgstr "Téléverser"
 #: dashboard/grm/views.py:151
 #, python-format
 msgid "A new attachment %s has been added to the issue."
-msgstr "Une nouvelle pièce jointe %s a été ajouté à la réclamation."
+msgstr "Une nouvelle pièce jointe %s a été ajoutée à la plainte."
 
 #: dashboard/grm/views.py:153
 msgid "The attachment was successfully uploaded."
@@ -445,28 +443,26 @@ msgstr "La pièce jointe a été supprimée avec succès."
 
 #: dashboard/grm/views.py:235
 msgid "Enter New Issue"
-msgstr "Entrez un nouveau problème"
+msgstr "Nouvelle plainte"
 
 #: dashboard/grm/views.py:325
 msgid ""
 "No staff member was found to assign the issue to. The issue will be created "
 "without an assignee."
-msgstr ""
-"Aucun membre du personnel n'a été trouvé pour attribuer le problème. Le "
-"problème sera créé sans responsable."
+msgstr "Aucun comité n'a été trouvé pour prendre en charge la plainte. La plainte sera enregistrée sans comité assigné."
 
 #: dashboard/grm/views.py:513 dashboard/grm/views.py:662
 #: dashboard/templates/layouts/sidebar.html:47
 msgid "Review Issues"
-msgstr "Examiner les Problèmes"
+msgstr "Liste des plaintes"
 
 #: dashboard/grm/views.py:657
 msgid "Issue Detail"
-msgstr "Détails du Problème"
+msgstr "Détails de la plainte"
 
 #: dashboard/grm/views.py:720
 msgid "The issue was successfully edited."
-msgstr "Le problème a été modifié avec succès."
+msgstr "La plainte a été modifiée."
 
 #: dashboard/grm/views.py:739
 msgid "The comment was sent successfully."
@@ -475,11 +471,11 @@ msgstr "Le commentaire a été envoyé avec succès."
 #: dashboard/grm/views.py:820 dashboard/grm/views.py:872
 #: dashboard/grm/views.py:918
 msgid "The issue status was successfully updated."
-msgstr "L'état du problème a été mis à jour avec succès."
+msgstr "Le statut de la plainte a été mis à jour."
 
 #: dashboard/grm/views.py:840
 msgid "Please enter the resolution reached for this issue"
-msgstr "Veuillez saisir la résolution atteinte pour ce problème"
+msgstr "Veuillez saisir la résolution atteinte pour cette plainte"
 
 #: dashboard/grm/views.py:841 dashboard/grm/views.py:887
 #: dashboard/templates/grm/issue_detail.html:194
@@ -491,15 +487,15 @@ msgstr "Sauvegarder"
 
 #: dashboard/grm/views.py:857
 msgid "The complaint has been resolved"
-msgstr "La réclamation a été résolue"
+msgstr "La plainte a été résolue"
 
 #: dashboard/grm/views.py:886
 msgid "Enter the reason for rejecting this issue"
-msgstr "Entrez la raison du rejet de ce problème"
+msgstr "Entrez la raison du rejet de cette plainte"
 
 #: dashboard/grm/views.py:903
 msgid "The complaint has been rejected"
-msgstr "La réclamation a été réjetée"
+msgstr "La plainte a été rejetée"
 
 #: dashboard/grm/views.py:1028 dashboard/user_management/views.py:468
 msgid "The password was not correct, we could not proceed with action."
@@ -508,19 +504,19 @@ msgstr ""
 
 #: dashboard/grm/views.py:1048
 msgid "The issue was successfully escalated."
-msgstr "Le problème a été remonté avec succès."
+msgstr "La plainte a été escaladée."
 
 #: dashboard/grm/views.py:1051
 msgid "There are no users to escalate the issue."
-msgstr "Aucun utilisateur n'est disponible pour faire remonter le problème."
+msgstr "Aucun comité vers lequel escalader la plainte."
 
 #: dashboard/grm/views.py:1074
 msgid "The issue was successfully de-escalated."
-msgstr "Le problème a été désamorcée avec succès."
+msgstr "L'escalade de la plainte a été annulée."
 
 #: dashboard/grm/views.py:1077
 msgid "There are no users to de-escalate the issue."
-msgstr "Il n'y a aucun utilisateur pour désamorcer le problème."
+msgstr "Aucun comité vers lequel annuler l'escalade de la plainte."
 
 #: dashboard/models.py:31 dashboard/templates/grm/issue_detail.html:80
 #: dashboard/templates/user_management/list.html:24 issues/models.py:270
@@ -571,10 +567,7 @@ msgstr "Aucune donnée disponible pour les filtres sélectionnés."
 msgid ""
 "The red flag on '%(status)s' immediately tells the admin that this status is "
 "a major bottleneck. Issues are waiting %(days).1f days on average."
-msgstr ""
-"Le drapeau rouge sur '%(status)s' indique immédiatement à l'administrateur "
-"que ce statut représente un goulot d'étranglement majeur. Les problèmes sont "
-"en attente de %(days).1f jours en moyenne."
+msgstr "Le drapeau rouge sur '%(status)s' indique immédiatement à l'administrateur que ce statut représente un goulot d'étranglement majeur. Les plaintes sont en attente de %(days).1f jours en moyenne."
 
 #: dashboard/performance_diagnostics/views.py:358
 msgid ""
@@ -675,7 +668,7 @@ msgstr "Échec de la génération de l’analyse par l’IA. Veuillez réessayer
 
 #: dashboard/search/views.py:94 dashboard/templates/layouts/sidebar.html:54
 msgid "Search Issues"
-msgstr "Problèmes de recherche"
+msgstr "Rechercher des plaintes"
 
 #: dashboard/services.py:88
 msgid "Activity Reminder - GRM System"
@@ -700,7 +693,7 @@ msgstr "Les paramètres d'état ont été mis à jour avec succès."
 
 #: dashboard/settings/views.py:58
 msgid "Settings by Issue Status"
-msgstr "Paramètres par statut du problème"
+msgstr "Paramètres par statut de la plainte"
 
 #: dashboard/subprojects/views.py:10
 msgid "Subprojects"
@@ -855,7 +848,7 @@ msgstr "Emplacement"
 #: dashboard/templates/diagnostics/home.html:407
 #: dashboard/templates/grm/issue_list.html:29
 msgid "No issues found"
-msgstr "Aucun réclamation ou demande n'a été trouvée"
+msgstr "Aucune plainte trouvée"
 
 #: dashboard/templates/diagnostics/home.html:464
 #: dashboard/templates/grm/new_issue_confirm.html:238
@@ -951,11 +944,11 @@ msgstr "Veuillez entrer votre mot de passe pour afficher les données sensibles"
 
 #: dashboard/templates/grm/issue_escalate_buttons.html:5
 msgid "Escalate"
-msgstr "Intensifier"
+msgstr "Escalader"
 
 #: dashboard/templates/grm/issue_escalate_buttons.html:8
 msgid "De-escalate"
-msgstr "Désamorcer la situation"
+msgstr "Annuler l'escalade"
 
 #: dashboard/templates/grm/issue_list.html:13
 #: dashboard/templates/search/_results.html:11
@@ -964,7 +957,7 @@ msgstr "Cliquez pour afficher plus"
 
 #: dashboard/templates/grm/issue_status_buttons.html:15
 msgid "Accept Issue"
-msgstr "Accepter la réclamation"
+msgstr "Accepter la plainte"
 
 #: dashboard/templates/grm/issue_status_buttons.html:29
 msgid "Record Resolution"
@@ -972,7 +965,7 @@ msgstr "Enregistrer la résolution"
 
 #: dashboard/templates/grm/issue_status_buttons.html:42
 msgid "Reject Issue"
-msgstr "Rejeter la réclamation"
+msgstr "Rejeter la plainte"
 
 #: dashboard/templates/grm/new_issue_confirm.html:8
 #: dashboard/templates/grm/new_issue_confirmation.html:8
@@ -1029,7 +1022,7 @@ msgstr "Cliquez pour sélectionner le groupe socioprofessionnel"
 #: dashboard/templates/grm/new_issue_confirm.html:189
 #: dashboard/templates/grm/new_issue_details.html:52
 msgid "Click to select the report"
-msgstr "Cliquez pour sélectionner le type de la réclamation"
+msgstr "Cliquez pour sélectionner le type de plainte"
 
 #: dashboard/templates/grm/new_issue_confirm.html:194
 #: dashboard/templates/grm/new_issue_confirm.html:199
@@ -1051,7 +1044,7 @@ msgstr "Confirmation"
 #: dashboard/templates/grm/new_issue_confirmation.html:20
 #: dashboard/templates/grm/review_issues.html:41
 msgid "ID Number"
-msgstr "Nombre ID"
+msgstr "N° de plainte"
 
 #: dashboard/templates/grm/new_issue_confirmation.html:28
 msgid "Citizen contact"
@@ -1063,7 +1056,7 @@ msgstr "Le sexe"
 
 #: dashboard/templates/grm/new_issue_confirmation.html:106
 msgid "Type of grievance"
-msgstr "Type de grief"
+msgstr "Type de plainte"
 
 #: dashboard/templates/grm/new_issue_confirmation.html:194
 msgid "Location description"
@@ -1083,7 +1076,7 @@ msgstr "Détails de l'émission de Feedback"
 
 #: dashboard/templates/grm/new_issue_location.html:13
 msgid "Location of Issue or Feedback"
-msgstr "Emplacement du problème ou des commentaires"
+msgstr "Lieu de la plainte"
 
 #: dashboard/templates/grm/new_issue_person.html:14
 msgid "Name of Person or Group"
@@ -1133,7 +1126,7 @@ msgstr "Tableau de bord"
 
 #: dashboard/templates/layouts/sidebar.html:61
 msgid "New Issue"
-msgstr "Entrez un nouveau problème"
+msgstr "Nouvelle plainte"
 
 #: dashboard/templates/layouts/sidebar.html:69
 #: dashboard/user_management/views.py:55 dashboard/user_management/views.py:190
@@ -1282,7 +1275,7 @@ msgstr "jours"
 
 #: dashboard/templates/performance_diagnostics/dashboard.html:369
 msgid "issues"
-msgstr "problèmes"
+msgstr "plaintes"
 
 #: dashboard/templates/performance_diagnostics/dashboard.html:489
 msgid "Investigate"
@@ -1358,7 +1351,7 @@ msgstr "Toutes"
 
 #: dashboard/templates/performance_diagnostics/inactive_users_table.html:6
 msgid "Inactive Case Managers / Facilitators"
-msgstr "Gestionnaires de Cas / Facilitateurs inactifs"
+msgstr "Comités / facilitateurs inactifs"
 
 #: dashboard/templates/performance_diagnostics/inactive_users_table.html:7
 msgid "Highlights specific users who are not engaging with the platform"
@@ -1388,7 +1381,7 @@ msgstr "Tous les rôles"
 
 #: dashboard/templates/performance_diagnostics/inactive_users_table.html:43
 msgid "Case Managers Only"
-msgstr "Gestionnaires de cas seulement"
+msgstr "Comités uniquement"
 
 #: dashboard/templates/performance_diagnostics/inactive_users_table.html:44
 msgid "Facilitators Only"
@@ -1396,7 +1389,7 @@ msgstr "Facilitateurs seulement"
 
 #: dashboard/templates/performance_diagnostics/inactive_users_table.html:50
 msgid "Open Issues Filter"
-msgstr "Filtre des problèmes ouverts"
+msgstr "Filtre des plaintes en cours"
 
 #: dashboard/templates/performance_diagnostics/inactive_users_table.html:52
 msgid "All Users"
@@ -1404,11 +1397,11 @@ msgstr "Tous les utilisateurs"
 
 #: dashboard/templates/performance_diagnostics/inactive_users_table.html:53
 msgid "Users with Open Issues Only"
-msgstr "Utilisateurs ayant des problèmes ouverts uniquement"
+msgstr "Comptes ayant des plaintes en cours uniquement"
 
 #: dashboard/templates/performance_diagnostics/inactive_users_table.html:54
 msgid "Users without Open Issues Only"
-msgstr "Utilisateurs sans problème ouvert uniquement"
+msgstr "Comptes sans plainte en cours uniquement"
 
 #: dashboard/templates/performance_diagnostics/inactive_users_table.html:67
 msgid "user(s) selected"
@@ -1438,7 +1431,7 @@ msgstr "Dernière Activité"
 
 #: dashboard/templates/performance_diagnostics/inactive_users_table.html:97
 msgid "Open Issues Assigned"
-msgstr "Problèmes ouverts attribués"
+msgstr "Plaintes en cours assignées"
 
 #: dashboard/templates/performance_diagnostics/inactive_users_table.html:98
 #: dashboard/templates/performance_diagnostics/kpi_cards.html:62
@@ -1464,11 +1457,11 @@ msgstr "Adoption par l'utilisateur"
 
 #: dashboard/templates/performance_diagnostics/kpi_cards.html:51
 msgid "New Issues"
-msgstr "Nouveaux numéros"
+msgstr "Nouvelles plaintes"
 
 #: dashboard/templates/performance_diagnostics/kpi_cards.html:74
 msgid "Issue Resolution"
-msgstr "Résolution des problèmes"
+msgstr "Résolution des plaintes"
 
 #: dashboard/templates/performance_diagnostics/kpi_cards.html:80
 msgid "days avg"
@@ -1501,7 +1494,7 @@ msgstr "Identifier les zones géographiques en difficulté"
 
 #: dashboard/templates/performance_diagnostics/region_performance_table.html:41
 msgid "Open Issues"
-msgstr "Questions ouvertes"
+msgstr "Plaintes en cours"
 
 #: dashboard/templates/performance_diagnostics/region_performance_table.html:42
 msgid "Avg. Resolution Time"
@@ -1509,11 +1502,11 @@ msgstr "Temps de résolution moyen"
 
 #: dashboard/templates/performance_diagnostics/region_performance_table.html:43
 msgid "Active Workers"
-msgstr "Travailleurs actifs"
+msgstr "Comptes actifs"
 
 #: dashboard/templates/performance_diagnostics/status_bottlenecks.html:11
 msgid "Issue Lifecycle Bottlenecks (by Status)"
-msgstr "Points de blocage du cycle de vie des problèmes (par statut)"
+msgstr "Points de blocage du cycle de vie des plaintes (par statut)"
 
 #: dashboard/templates/performance_diagnostics/status_bottlenecks.html:12
 msgid "Identify where issues are getting stuck in the workflow"
@@ -1521,7 +1514,7 @@ msgstr "Identifiez les points de blocage dans le flux de travail"
 
 #: dashboard/templates/performance_diagnostics/status_bottlenecks.html:46
 msgid "Issues in Status"
-msgstr "Problèmes liés au statut"
+msgstr "Plaintes dans ce statut"
 
 #: dashboard/templates/performance_diagnostics/status_bottlenecks.html:47
 msgid "Avg. Time in Status (days)"
@@ -1581,8 +1574,7 @@ msgstr "Aucun résultat trouvé."
 
 #: dashboard/templates/search/_search_container.html:3
 msgid "Search for grievances using natural language processing"
-msgstr ""
-"Recherche de griefs à l'aide du traitement automatique du langage naturel"
+msgstr "Recherche de plaintes à l'aide du traitement automatique du langage naturel"
 
 #: dashboard/templates/search/_search_container.html:37
 msgid "Search & Filters"
@@ -1590,7 +1582,7 @@ msgstr "Recherche et filtres"
 
 #: dashboard/templates/search/semantic_search.html:5
 msgid "Find Relevant Cases"
-msgstr "Trouver des cas pertinents"
+msgstr "Trouver des plaintes similaires"
 
 #: dashboard/templates/user_management/list.html:5
 msgid "Users"
@@ -1630,11 +1622,11 @@ msgstr "Région administrative"
 #: dashboard/user_management/forms.py:296 wizard/forms.py:328
 #: wizard/views.py:723
 msgid "Department"
-msgstr "Département"
+msgstr "Comité"
 
 #: dashboard/templates/user_management/profile.html:56
 msgid "Department Head"
-msgstr "Chef de département"
+msgstr "Responsable du comité"
 
 #: dashboard/templates/user_management/profile.html:68
 #: dashboard/user_management/views.py:116
@@ -1726,9 +1718,7 @@ msgstr "Attribution de rôle"
 
 #: dashboard/templates/user_management/update.html:88
 msgid "GRM Managers have full administrative access across all departments."
-msgstr ""
-"Les gestionnaires eMGP ont un accès complet pour consulter et créer des "
-"problèmes dans tous les départements et peuvent gérer les utilisateurs."
+msgstr "Les gestionnaires eMGP ont un accès complet à toutes les plaintes et peuvent gérer les utilisateurs."
 
 #: dashboard/templates/user_management/update.html:131
 msgid "Search and select an administrative level"
@@ -1750,7 +1740,7 @@ msgstr "Gestionnaire eMGP"
 #: dashboard/templates/user_management/user_management.html:26
 #: dashboard/user_management/constants.py:8
 msgid "Case Manager"
-msgstr "Gestionnaire de cas"
+msgstr "Comité"
 
 #: dashboard/templates/user_management/user_management.html:60
 #: dashboard/templates/user_management/user_management.html:95
@@ -1762,16 +1752,12 @@ msgstr "Afficher/masquer le mot de passe"
 msgid ""
 "GRM Managers have full access to view and create issues across all "
 "departments, and can manage users."
-msgstr ""
-"Les gestionnaires eMGP ont un accès complet pour consulter et créer des "
-"problèmes dans tous les départements et peuvent gérer les utilisateurs."
+msgstr "Les gestionnaires eMGP ont un accès complet pour consulter et enregistrer des plaintes de tous les comités et peuvent gérer les utilisateurs."
 
 #: dashboard/templates/user_management/user_management.html:119
 msgid ""
 "Case Managers can create issues and view issues assigned to their department."
-msgstr ""
-"Les gestionnaires de cas peuvent créer des problèmes et consulter ceux "
-"attribués à leur département."
+msgstr "Les comptes de comité peuvent enregistrer des plaintes et consulter celles qui leur sont assignées."
 
 #: dashboard/templates/user_management/user_management.html:169
 msgid "Facilitators are community representatives for a specific region."
@@ -1805,7 +1791,7 @@ msgstr ""
 
 #: dashboard/user_management/constants.py:29
 msgid "Department is required for Case Managers."
-msgstr "Le département est requis pour les gestionnaires de cas."
+msgstr "Le comité est obligatoire pour un compte de comité."
 
 #: dashboard/user_management/constants.py:31
 #, python-format
@@ -1851,12 +1837,12 @@ msgstr "Les mots de passe ne correspondent pas."
 
 #: dashboard/user_management/forms.py:154
 msgid "Select a department"
-msgstr "Sélectionner un département"
+msgstr "Sélectionner un comité"
 
 #: dashboard/user_management/forms.py:159
 #: dashboard/user_management/forms.py:301
 msgid "Is Department Head"
-msgstr "Est chef de département"
+msgstr "Responsable du comité"
 
 #: dashboard/user_management/forms.py:239
 #: dashboard/user_management/forms.py:308
@@ -1886,13 +1872,11 @@ msgstr "Profil utilisateur"
 
 #: dashboard/user_management/views.py:240
 msgid "Can view and create issues for all departments and add users."
-msgstr ""
-"Peut consulter et créer des problèmes pour tous les départements et ajouter "
-"des utilisateurs."
+msgstr "Peut consulter et enregistrer des plaintes de tous les comités et ajouter des utilisateurs."
 
 #: dashboard/user_management/views.py:249
 msgid "Can create issues and view assigned issues."
-msgstr "Peut créer des problèmes et consulter ceux qui lui sont attribués."
+msgstr "Peut enregistrer des plaintes et consulter celles qui lui sont assignées."
 
 #: dashboard/user_management/views.py:259
 msgid "Community representative for a specific region."
@@ -1949,9 +1933,7 @@ msgstr "sms/whatsapp"
 msgid ""
 "Keep name confidential. Only the person resolving the issue will see the "
 "name."
-msgstr ""
-"Gardez le nom confidentiel. Seule la personne résolvant le problème verra le "
-"nom."
+msgstr "Garder le nom confidentiel. Seul le comité qui traite la plainte verra le nom."
 
 #: grm/constants.py:39
 msgid "This is an individual filing on behalf of someone else."
@@ -1983,11 +1965,11 @@ msgstr "Féminin"
 
 #: grm/constants.py:82
 msgid "Department head"
-msgstr "Chef de département"
+msgstr "Responsable du comité"
 
 #: grm/constants.py:83
 msgid "Person with fewer issues"
-msgstr "Personne avec moins de problèmes"
+msgstr "Comité ayant le moins de plaintes"
 
 #: grm/constants.py:94
 msgid "Low"
@@ -2041,19 +2023,19 @@ msgstr ""
 
 #: grm/constants.py:116
 msgid "Issue created successfully."
-msgstr "Problème créé avec succès."
+msgstr "Plainte enregistrée."
 
 #: grm/constants.py:117
 msgid "An error occurred while creating the issue."
-msgstr "Une erreur s'est produite lors de la création du problème."
+msgstr "Une erreur s'est produite lors de la création de la plainte."
 
 #: grm/constants.py:118
 msgid "Issue updated successfully."
-msgstr "Problème mis à jour avec succès."
+msgstr "Plainte mise à jour."
 
 #: grm/constants.py:119
 msgid "An error occurred while updating the issue."
-msgstr "Une erreur s'est produite lors de la mise à jour du problème."
+msgstr "Une erreur s'est produite lors de la mise à jour de la plainte."
 
 #: grm/constants.py:120
 msgid "Only assignees can update the status field."
@@ -2075,7 +2057,7 @@ msgstr ""
 
 #: grm/constants.py:124
 msgid "An error occurred while retrieving the issue."
-msgstr "Une erreur s'est produite lors de la récupération du problème."
+msgstr "Une erreur s'est produite lors de la récupération de la plainte."
 
 #: grm/constants.py:125
 msgid "Invalid datetime format. Use ISO 8601 (e.g. 2021-03-23T10:30:45Z)."
@@ -2093,9 +2075,7 @@ msgstr "Une erreur s'est produite lors de la création du commentaire."
 
 #: grm/constants.py:128
 msgid "An error occurred while retrieving issue comments."
-msgstr ""
-"Une erreur s'est produite lors de la récupération des commentaires sur le "
-"problème."
+msgstr "Une erreur s'est produite lors de la récupération des commentaires sur la plainte."
 
 #: grm/constants.py:129
 msgid "An error occurred while deleting the comment."
@@ -2115,9 +2095,7 @@ msgstr "Une erreur s'est produite lors du téléchargement du fichier."
 
 #: grm/constants.py:133
 msgid "An error occurred while retrieving issue attachments."
-msgstr ""
-"Une erreur s'est produite lors de la récupération des pièces jointes du "
-"problème."
+msgstr "Une erreur s'est produite lors de la récupération des pièces jointes de la plainte."
 
 #: grm/constants.py:134
 msgid "Citizen registered successfully."
@@ -2138,12 +2116,12 @@ msgstr "La confirmation du mot de passe ne correspond pas."
 #: grm/notifications.py:169
 #, python-brace-format
 msgid "Issue Created - Tracking Code: {tracking_code}"
-msgstr "Problème créé - Code de suivi: {tracking_code}"
+msgstr "Plainte enregistrée - Code de suivi : {tracking_code}"
 
 #: grm/notifications.py:170
 #, python-brace-format
 msgid "Issue Status Updated - Tracking Code: {tracking_code}"
-msgstr "Statut du problème mis à jour - Code de suivi: {tracking_code}"
+msgstr "Statut de la plainte mis à jour - Code de suivi : {tracking_code}"
 
 #: grm/notifications.py:171
 #, python-brace-format
@@ -2153,12 +2131,12 @@ msgstr "Appel déposé - Code de suivi: {tracking_code}"
 #: grm/notifications.py:172
 #, python-brace-format
 msgid "Issue Assigned - Tracking Code: {tracking_code}"
-msgstr "Problème attribué - Code de suivi: {tracking_code}"
+msgstr "Plainte assignée - Code de suivi : {tracking_code}"
 
 #: grm/notifications.py:175
 #, python-brace-format
 msgid "Issue Notification - Tracking Code: {tracking_code}"
-msgstr "Notification de problème - Code de suivi: {tracking_code}"
+msgstr "Notification de plainte - Code de suivi : {tracking_code}"
 
 #: grm/notifications.py:198
 #, python-brace-format
@@ -2208,14 +2186,7 @@ msgid ""
 "Appeal Status: {appeal_status}\n"
 "{additional_info}\n"
 "Thank you for your patience."
-msgstr ""
-"Cher citoyen,\n"
-"\n"
-"Votre appel a été envoyé.\n"
-"Code de suivi: {tracking_code}\n"
-"Statut actuel: {status}\n"
-"{additional_info}\n"
-"Merci de votre patience."
+msgstr "Cher citoyen,\n\nVotre recours a été envoyé.\nCode de suivi : {tracking_code}\nStatut actuel : {status}\nStatut du recours : {appeal_status}\n{additional_info}\nMerci de votre patience."
 
 #: grm/notifications.py:222
 #, python-brace-format
@@ -2227,14 +2198,7 @@ msgid ""
 "Status: {status}\n"
 "\n"
 "We are working on resolving your issue."
-msgstr ""
-"Cher citoyen,\n"
-"\n"
-"Votre problème a été attribué à un membre du personnel.\n"
-"Code de suivi: {tracking_code}\n"
-"Statut: {status}\n"
-"\n"
-"Nous travaillons à la résolution de votre problème."
+msgstr "Cher citoyen,\n\nVotre plainte a été confiée à un comité.\nCode de suivi : {tracking_code}\nStatut : {status}\n\nNous travaillons à la résolution de votre plainte."
 
 #: grm/notifications.py:232
 #, python-brace-format
@@ -2291,47 +2255,37 @@ msgstr "Ethiopie"
 #: grm/tasks.py:90
 #, python-format
 msgid "The issue has been assigned to %s."
-msgstr "La réclamation a été assignée à %s."
+msgstr "La plainte a été assignée à %s."
 
 #: grm/tasks.py:125
 msgid ""
 "The complaint has been escalated automatically because the processing time "
 "has passed."
-msgstr ""
-"La plainte a été escaladée/remontée automatiquement car le délai de "
-"traitement est dépassé."
+msgstr "La plainte a été escaladée automatiquement car le délai de traitement est dépassé."
 
 #: grm/tasks.py:231 grm/tasks.py:297
 #, python-format
 msgid ""
 "Your issue submitted has been accepted into the system with the tracking "
 "code %s"
-msgstr ""
-"Votre problème soumis a été accepté dans le système avec le code "
-"%s(tracking_code)s"
+msgstr "Votre plainte a été enregistrée avec le code de suivi %s"
 
 #: grm/tasks.py:232
 #, python-format
 msgid ""
 "Your issue %s(tracking_code)s has been rejected with the following response: "
 "%s"
-msgstr ""
-"Votre problème %s(tracking_code)s a été rejeté avec la réponse suivante: "
-"%s(reason)s"
+msgstr "Votre plainte %s a été rejetée avec la réponse suivante : %s"
 
 #: grm/tasks.py:233 grm/tasks.py:299
 #, python-format
 msgid "Your issue %s has been resolved with the following response: %s"
-msgstr ""
-"Votre problème %s(tracking_code)s a été résolu avec la réponse suivante: "
-"%s(resolution)s"
+msgstr "Votre plainte %s a été résolue avec la réponse suivante : %s"
 
 #: grm/tasks.py:298
 #, python-format
 msgid "Your issue %s has been rejected with the following response: %s"
-msgstr ""
-"Votre problème %s(tracking_code)s a été rejeté avec la réponse suivante: "
-"%s(reason)s"
+msgstr "Votre plainte %s a été rejetée avec la réponse suivante : %s"
 
 #: issues/models.py:40 wizard/templates/wizard/regions.html:13
 msgid "Administrative Levels"
@@ -2378,7 +2332,7 @@ msgstr "Jours seuils"
 
 #: issues/models.py:277
 msgid "Threshold in days to escalate an issue"
-msgstr "Seuil en jours pour l'escalade d'un problème"
+msgstr "Seuil en jours pour l'escalade d'une plainte"
 
 #: issues/models.py:278 wizard/views.py:751
 msgid "Threshold days to escalate"
@@ -2386,7 +2340,7 @@ msgstr "Seuil de jours pour l'escalade"
 
 #: issues/models.py:288 issues/models.py:289 wizard/views.py:460
 msgid "Issue Status"
-msgstr "Détails du problème"
+msgstr "Statut de la plainte"
 
 #: issues/models.py:295 wizard/forms.py:415 wizard/forms.py:422
 msgid "Threshold must be greater than zero."
@@ -2394,27 +2348,27 @@ msgstr "Le seuil doit être supérieur à zéro."
 
 #: issues/models.py:342
 msgid "Issue Department"
-msgstr "Département des émissions"
+msgstr "Comité"
 
 #: issues/models.py:343
 msgid "Issue Departments"
-msgstr "Départements concernés"
+msgstr "Comités"
 
 #: issues/models.py:369
 msgid "Issue Type"
-msgstr "Type de problème"
+msgstr "Type de plainte"
 
 #: issues/models.py:370 wizard/views.py:400
 msgid "Issue Types"
-msgstr "Types de problème"
+msgstr "Types de plaintes"
 
 #: issues/models.py:388
 msgid "Issue Subtype"
-msgstr "Sous-type de problème"
+msgstr "Sous-type de plainte"
 
 #: issues/models.py:389
 msgid "Issue Subtypes"
-msgstr "Sous-types de problèmes"
+msgstr "Sous-types de plaintes"
 
 #: issues/models.py:404 wizard/views.py:721
 msgid "Abbreviation"
@@ -2430,11 +2384,11 @@ msgstr "Protocole de redirection"
 
 #: issues/models.py:428
 msgid "Issue Category"
-msgstr "Catégorie de problème"
+msgstr "Catégorie de plainte"
 
 #: issues/models.py:429
 msgid "Issue Categories"
-msgstr "Catégories de problème"
+msgstr "Catégories de plaintes"
 
 #: issues/models.py:447
 msgid "Citizen Age Group"
@@ -2454,19 +2408,19 @@ msgstr "Groupes de citoyens"
 
 #: issues/models.py:519
 msgid "Issue Status Change"
-msgstr "Changement de statut du problème"
+msgstr "Changement de statut d'une plainte"
 
 #: issues/models.py:520
 msgid "Issue Status Changes"
-msgstr "Changements d'état du problème"
+msgstr "Changements de statut des plaintes"
 
 #: issues/models.py:607 issues/models.py:892
 msgid "Issue"
-msgstr "Problème"
+msgstr "Plainte"
 
 #: issues/models.py:608
 msgid "Issues"
-msgstr "Problèmes"
+msgstr "Plaintes"
 
 #: issues/models.py:874
 msgid "Comment"
@@ -2490,7 +2444,7 @@ msgstr "Supprimé à"
 
 #: issues/models.py:909
 msgid "Issue Attachment"
-msgstr "Pièce jointe au problème"
+msgstr "Pièce jointe à la plainte"
 
 #: wizard/constants.py:4
 msgid "Project Description"
@@ -2506,7 +2460,7 @@ msgstr "Charger les niveaux administratifs"
 
 #: wizard/constants.py:10 wizard/views.py:374
 msgid "Departments"
-msgstr "Départements"
+msgstr "Comités"
 
 #: wizard/constants.py:12
 msgid "Types"
@@ -2514,7 +2468,7 @@ msgstr "Types"
 
 #: wizard/constants.py:14
 msgid "Issues Categories"
-msgstr "Catégories de problèmes"
+msgstr "Catégories de plaintes"
 
 #: wizard/constants.py:16
 msgid "Resolution Process"
@@ -2648,7 +2602,7 @@ msgstr "Niveaux administratifs"
 
 #: wizard/forms.py:107
 msgid "Enter department name"
-msgstr "Entrez le nom du département"
+msgstr "Entrez le nom du comité"
 
 #: wizard/forms.py:185
 msgid "Enter a new subtypes or choose one"
@@ -2676,7 +2630,7 @@ msgstr "Service d'appel"
 
 #: wizard/forms.py:330 wizard/views.py:725
 msgid "Escalation department"
-msgstr "Service d'escalade"
+msgstr "Comité d'escalade"
 
 #: wizard/forms.py:333
 msgid "Enter category name"
@@ -2692,7 +2646,7 @@ msgstr "Cliquez pour sélectionner le sous-type"
 
 #: wizard/forms.py:336
 msgid "Click to select department"
-msgstr "Cliquez pour sélectionner le département"
+msgstr "Cliquez pour sélectionner le comité"
 
 #: wizard/forms.py:337
 msgid "Click to select appeal department"
@@ -2700,7 +2654,7 @@ msgstr "Cliquez pour sélectionner le service d'appel"
 
 #: wizard/forms.py:339
 msgid "Click to select escalation department"
-msgstr "Cliquez pour sélectionner le service d'escalade"
+msgstr "Cliquez pour sélectionner le comité d'escalade"
 
 #: wizard/forms.py:341
 msgid "Click to select confidentiality level"
@@ -2724,12 +2678,12 @@ msgstr "Créé"
 
 #: wizard/forms.py:434
 msgid "Represents the starting point of the issue"
-msgstr "Représente le point de départ du problème."
+msgstr "Représente le point de départ de la plainte."
 
 #: wizard/forms.py:435
 msgid ""
 "This status indicates that the issue has just been created or initiated."
-msgstr "Ce statut indique que le problème vient d'être créé ou initié."
+msgstr "Ce statut indique que la plainte vient d'être enregistrée."
 
 #: wizard/forms.py:438
 msgid "Open"
@@ -2738,27 +2692,25 @@ msgstr "Ouvrir"
 #: wizard/forms.py:439
 msgid ""
 "Denotes that the issue is actively being worked on or is pending resolution"
-msgstr ""
-"Indique que le problème est activement traité ou en attente de résolution."
+msgstr "Indique que la plainte est en cours de traitement ou en attente de résolution."
 
 #: wizard/forms.py:444
 msgid "Indicates that the issue has been reviewed and rejected"
-msgstr "Indique que le problème a été examiné et rejeté."
+msgstr "Indique que la plainte a été examinée et rejetée."
 
 #: wizard/forms.py:445
 msgid "This status is used when the issue is deemed invalid or unnecessary."
-msgstr ""
-"Ce statut est utilisé lorsque le problème est jugé invalide ou inutile."
+msgstr "Ce statut est utilisé lorsque la plainte est jugée non recevable."
 
 #: wizard/forms.py:449
 msgid "Marks the resolution or closure of the issue"
-msgstr "Marque la résolution ou la clôture du problème."
+msgstr "Marque la résolution ou la clôture de la plainte."
 
 #: wizard/forms.py:450
 msgid ""
 "This status signifies that the issue has been successfully completed or "
 "resolved."
-msgstr "Ce statut signifie que le problème a été résolu avec succès."
+msgstr "Ce statut indique que la plainte a été résolue."
 
 #: wizard/forms.py:506
 msgid "Enter citizen age group name"
@@ -2967,7 +2919,7 @@ msgstr "Traite"
 
 #: issues/escalation.py grm/notifications.py
 msgid "Issue Escalated - Tracking Code: {tracking_code}"
-msgstr "Plainte transmise au niveau supérieur - Code de suivi : {tracking_code}"
+msgstr "Plainte escaladée - Code de suivi : {tracking_code}"
 
 #: issues/escalation.py grm/notifications.py
 msgid "GRM - Complaint {tracking_code}: forwarded to the committee of the next level."
@@ -2975,15 +2927,15 @@ msgstr "MGP - Plainte {tracking_code} : transmise au comite du niveau superieur.
 
 #: issues/escalation.py grm/notifications.py
 msgid "The complaint has been escalated automatically to %(committee)s because the processing time has passed."
-msgstr "La plainte a été remontée automatiquement à %(committee)s car le délai de traitement est dépassé."
+msgstr "La plainte a été escaladée automatiquement à %(committee)s car le délai de traitement est dépassé."
 
 #: issues/escalation.py grm/notifications.py
 msgid "The complaint has been escalated to %(committee)s. Reason: %(reason)s"
-msgstr "La plainte a été remontée à %(committee)s. Motif : %(reason)s"
+msgstr "La plainte a été escaladée à %(committee)s. Motif : %(reason)s"
 
 #: issues/escalation.py grm/notifications.py
 msgid "The complaint has been escalated to %(committee)s."
-msgstr "La plainte a été remontée à %(committee)s."
+msgstr "La plainte a été escaladée à %(committee)s."
 
 #: issues/escalation.py grm/notifications.py
 msgid "The complaint has been sent back to %(committee)s."
@@ -3009,19 +2961,19 @@ msgstr ""
 
 #: issues/serializers.py dashboard/grm/views.py
 msgid "A reason is required to escalate the issue."
-msgstr "Un motif est obligatoire pour remonter la plainte."
+msgstr "Un motif est obligatoire pour escalader la plainte."
 
 #: issues/serializers.py dashboard/grm/views.py
 msgid "A resolved or rejected issue cannot be escalated."
-msgstr "Une plainte résolue ou rejetée ne peut pas être remontée."
+msgstr "Une plainte résolue ou rejetée ne peut pas être escaladée."
 
 #: issues/serializers.py dashboard/grm/views.py
 msgid "There is no higher committee to escalate this issue to."
-msgstr "Il n'y a pas de comité de niveau supérieur vers lequel remonter cette plainte."
+msgstr "Il n'y a pas de comité de niveau supérieur vers lequel escalader cette plainte."
 
 #: issues/serializers.py dashboard/grm/views.py
 msgid "This issue is closed; it cannot be escalated."
-msgstr "Cette plainte est clôturée ; elle ne peut pas être remontée."
+msgstr "Cette plainte est clôturée ; elle ne peut pas être escaladée."
 
 #: issues/serializers.py dashboard/grm/views.py
 msgid "This issue is closed; it cannot be de-escalated."
@@ -3029,7 +2981,7 @@ msgstr "Cette plainte est clôturée ; elle ne peut pas être redescendue."
 
 #: issues/serializers.py issues/permissions.py
 msgid "Accept the issue before escalating it."
-msgstr "Acceptez la plainte avant de la remonter."
+msgstr "Acceptez la plainte avant de l'escalader."
 
 #: issues/serializers.py issues/permissions.py
 msgid "This issue is resolved or rejected: it can no longer be modified."
@@ -3053,7 +3005,7 @@ msgstr "Délai spécifique (jours ouvrables)"
 
 #: issues/models.py dashboard/templates/grm
 msgid "Working days (Monday to Friday) to process an issue before it is escalated. Empty: no deadline."
-msgstr "Jours ouvrables (lundi au vendredi) pour traiter une plainte avant sa remontée automatique. Vide : pas de délai."
+msgstr "Jours ouvrables (lundi au vendredi) pour traiter une plainte avant son escalade automatique. Vide : pas de délai."
 
 #: issues/models.py dashboard/templates/grm
 msgid "Replaces the committee processing time for this category. Empty: committee processing time."
@@ -3903,3 +3855,44 @@ msgstr "Nombre de plaintes"
 
 msgid "Complainant gender"
 msgstr "Genre"
+
+msgid "Administrative department"
+msgstr "Département"
+
+msgid "This account cannot use the mobile app. Only committee and facilitator accounts are allowed."
+msgstr "Ce compte ne peut pas utiliser l'application mobile. Seuls les comptes de comité et de facilitateur y ont accès."
+
+msgid "A committee account already exists for this department in this region."
+msgstr "Un compte existe déjà pour ce comité dans cette localité."
+
+msgid "Covered villages"
+msgstr "Villages couverts"
+
+msgid "Assigned administrative level"
+msgstr "Localité du comité assigné"
+
+msgid "Assigned department"
+msgstr "Comité assigné"
+
+msgid "Contact"
+msgstr "Contact"
+
+msgid "%(n)s error in total"
+msgid_plural "%(n)s errors in total"
+msgstr[0] "%(n)s erreur au total"
+msgstr[1] "%(n)s erreurs au total"
+
+msgid "None"
+msgstr "Aucun"
+
+msgid "Search and select villages"
+msgstr "Rechercher et sélectionner des villages"
+
+msgid "A committee account already exists for '%(dept)s' in '%(region)s': %(name)s. Only one account per committee is allowed."
+msgstr "Un compte existe déjà pour le comité « %(dept)s » à « %(region)s » : %(name)s. Un seul compte par comité est autorisé."
+
+msgid "Only villages (regions without sub-regions) can be selected: %(regions)s."
+msgstr "Seuls des villages (localités sans subdivision) peuvent être sélectionnés : %(regions)s."
+
+msgid "Villages the facilitator works in. They are offered on the mobile app when reporting an issue."
+msgstr "Villages où intervient le facilitateur. Ils lui sont proposés dans l'application mobile lors de l'enregistrement d'une plainte."

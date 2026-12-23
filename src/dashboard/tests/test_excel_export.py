@@ -103,7 +103,7 @@ class ExcelExportTest(DashboardTestCase):
         assert len(rows) == 3
         assert "Summary" not in header and "Access Code" not in header
         line = dict(zip(header, next(row for row in rows if row[0] == "ATA-1")))
-        assert (line["Category"], line["Department"], line["Commune"], line["Area"]) == (
+        assert (line["Category"], line["Administrative department"], line["Commune"], line["Area"]) == (
             "Eau", "Atacora", "Kouandé", "Guilmaro"
         )
         assert line["Assigned to"] == "CCGP Guilmaro" and line["Level"] == "CCGP"

@@ -51,7 +51,7 @@
 								<td>{{ item.user.governmentworker.administrative_region.hierarchical_name }}</td>
 							{% endif %}
 						{% endif %}
-						<td>{{ item.user.last_activity|date|default:never }}</td>
+						<td>{{ item.user.last_activity|date:"d/m/Y H:i"|default:never }}</td>
 						<td>{{ item.user.last_activity|date:"Ymd" }}</td>
 						<td class="text-center">
 							<a href="{% url 'dashboard:user_management:detail' item.user.id %}" class="btn btn-primary">
