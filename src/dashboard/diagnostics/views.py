@@ -1,20 +1,15 @@
 from datetime import datetime
 
 from django.conf import settings
-from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Count, Q
 from django.http import JsonResponse
-from django.shortcuts import render
-from django.utils import timezone
-from django.utils.formats import date_format
 from django.utils.timezone import make_aware
 from django.utils.translation import gettext_lazy as _
 from django.views import generic
 
 from dashboard.grm.forms import SearchIssueForm
 from dashboard.mixins import LoginRequiredAndAJAXRequestMixin, PageMixin
-from etl.models import ETLExecutionLog
 from issues.models import (
     AdministrativeRegion,
     Issue,
@@ -22,8 +17,6 @@ from issues.models import (
     IssueStatus,
     IssueType,
 )
-
-COUCHDB_GRM_DATABASE = settings.COUCHDB_GRM_DATABASE
 
 
 class HomeFormView(PageMixin, LoginRequiredMixin, generic.FormView):
@@ -41,48 +34,7 @@ class HomeFormView(PageMixin, LoginRequiredMixin, generic.FormView):
         context["ws_bound"] = settings.DIAGNOSTIC_MAP_WS_BOUND
         context["en_bound"] = settings.DIAGNOSTIC_MAP_EN_BOUND
         context["country_iso_code"] = settings.DIAGNOSTIC_MAP_ISO_CODE
-        context["last_update"] = ETLExecutionLog.objects.filter(status='SUCCESS').first()
         return context
-
-
-class UpdateIssuesDataView(LoginRequiredAndAJAXRequestMixin, generic.View):
-
-    def post(self, request, *args, **kwargs):
-        from django.core.management import call_command
-
-        last_success = ETLExecutionLog.objects.filter(status='SUCCESS').first()
-        call_command("etl_fetch_issue_data", only_confirmed=True)
-        log_entry = ETLExecutionLog.objects.first()
-        if log_entry and last_success != log_entry and log_entry.status == 'SUCCESS':
-            msg = _(f"The data was successfully updated.<br>Records processed: {log_entry.records_processed}")
-            level = messages.SUCCESS
-            extra_tags = "success"
-            finished_at = log_entry.finished_at
-        else:
-            if not log_entry or last_success == log_entry or log_entry.status == 'RUNNING':
-                error = _(
-                    "Internal error while running etl_fetch_issue_data. " "For more details, check the server logs."
-                )
-            else:
-                error = log_entry.error_message.split("Traceback (most recent call last)")[0].strip()
-            msg = _(f"Data update failed.<br>Error: {error}")
-            level = messages.ERROR
-            extra_tags = "danger"
-            finished_at = last_success.finished_at if last_success else None
-
-        if finished_at:
-            # Convert to local time zone based on settings.TIME_ZONE
-            finished_at = timezone.localtime(finished_at)
-
-            # Use Django's format (SHORT_DATETIME_FORMAT by default in templates)
-            finished_at = date_format(finished_at, format='DATETIME_FORMAT', use_l10n=True)
-
-        messages.add_message(self.request, level, msg, extra_tags=extra_tags)
-        context = {
-            "msg": render(self.request, "common/messages.html").content.decode("utf-8"),
-            "finished_at": finished_at,
-        }
-        return JsonResponse(context, safe=False)
 
 
 class IssuesStatisticsView(LoginRequiredAndAJAXRequestMixin, generic.View):

@@ -24,3 +24,19 @@ class HomeFormViewTest(DashboardTestCase):
         assert context_data["active_level2"] == HomeFormView.active_level2 is None
         assert context_data["breadcrumb"] == HomeFormView.breadcrumb is None
         assert isinstance(context_data["view"], HomeFormView)
+
+    def test_no_legacy_couchdb_update_button(self):
+        # The "Update data" button ran the CouchDB ETL (etl_fetch_issue_data), which can create or
+        # overwrite issues, users and levels from the deprecated CouchDB database.
+        from django.urls import NoReverseMatch
+
+        response = self.get(self.url)
+
+        assert response.status_code == 200
+        assert b"update_issue_data" not in response.content
+        try:
+            reverse("dashboard:diagnostics:update_issues_data")
+        except NoReverseMatch:
+            pass
+        else:
+            raise AssertionError("the update-issues-data URL must not exist anymore")

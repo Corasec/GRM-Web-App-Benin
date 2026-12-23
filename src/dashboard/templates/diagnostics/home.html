@@ -18,18 +18,6 @@
 	{% translate 'Status' as status %}
 	{% translate 'Type' as type %}
 	{% translate 'Category' as category %}
-	{% translate "No record of last update" as undefined %}
-
-	<div class="row mb-3">
-		<div class="col-md-12">
-			<label>{% translate 'Last data update' %}</label>
-			<span id="last_update">{{ last_update.finished_at|default:undefined }}</span>
-			<button class="btn btn-primary float-right disabled-on-submit" id="update_issue_data">
-				{% translate "Update data" %}
-				<span class="spinner-border spinner-border-sm submit-spin d-none"></span>
-			</button>
-		</div>
-	</div>
 
 	<div class="row">
 		<div class="col-md-12">
@@ -524,28 +512,6 @@
             current_region_id = null;
             loadStatistics();
             loadNextLevelRegions($("#id_administrative_region"), '', '');
-        });
-
-        $(document).on('click', '#update_issue_data', function () {
-            let $btn = $(this);
-            $.ajax({
-                url: '{% url 'dashboard:diagnostics:update_issues_data' %}',
-                type: 'POST'
-            })
-                .fail(function () {
-                    alert(error_server_message);
-                })
-                .done(function (data) {
-                    showPopupMessage(data);
-                    if (data.finished_at) {
-                        $('#last_update').html(data.finished_at);
-                    }
-                    loadStatistics();
-                })
-                .always(function () {
-                    enableButton($btn);
-                });
-
         });
 
 	</script>
