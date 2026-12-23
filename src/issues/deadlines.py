@@ -134,3 +134,36 @@ def filter_overdue(queryset, today=None):
     for days in sorted(durations):
         late |= Q(_processing_days=days, _reception__lte=_latest_overdue_reception(days, today))
     return queryset.filter(late).exclude(status__final_status=True).exclude(status__rejected_status=True)
+
+
+def committee_deadline_impact(department, new_days, today=None):
+    """
+    Effect of changing the processing time of ``department`` (a committee type) on the issues in
+    progress it handles (those without a category-specific time): how many become overdue now — they
+    are escalated automatically within minutes — and how many are no longer overdue.
+    """
+    from django.db.models import Q
+
+    from issues.models import Issue
+
+    today = today or timezone.localdate()
+    old_days = department.processing_days
+    rows = (
+        Issue.objects.filter(confirmed=True, assignee__governmentworker__department=department)
+        .exclude(Q(status__final_status=True) | Q(status__rejected_status=True))
+        .filter(Q(category__isnull=True) | Q(category__processing_days__isnull=True) | Q(category__processing_days=0))
+        .values_list("created_date", "escalated_date")
+    )
+
+    def overdue(reception, days):
+        return bool(days) and reception is not None and today > add_working_days(reception, days)
+
+    impact = {"in_progress": 0, "newly_overdue": 0, "no_longer_overdue": 0}
+    for created, escalated in rows:
+        moments = [m for m in (created, escalated) if m]
+        reception = timezone.localdate(max(moments)) if moments else None
+        before, after = overdue(reception, old_days), overdue(reception, new_days)
+        impact["in_progress"] += 1
+        impact["newly_overdue"] += int(after and not before)
+        impact["no_longer_overdue"] += int(before and not after)
+    return impact

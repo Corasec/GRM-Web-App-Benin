@@ -11,5 +11,7 @@ urlpatterns = [
     path("subtypes/<int:pk>/", views.IssueSubTypeUpdateView.as_view(), name="subtype_update"),
     path("categories/new/", views.IssueCategoryCreateView.as_view(), name="category_create"),
     path("categories/<int:pk>/", views.IssueCategoryUpdateView.as_view(), name="category_update"),
+    path("committees/<int:pk>/", views.CommitteeDeadlineUpdateView.as_view(), name="committee_update"),
+    path("statuses/<int:pk>/", views.IssueStatusUpdateView.as_view(), name="status_update"),
     path("<str:kind>/<int:pk>/delete/", views.ConfigurationDeleteView.as_view(), name="delete"),
 ]
