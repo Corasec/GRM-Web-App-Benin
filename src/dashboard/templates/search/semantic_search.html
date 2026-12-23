@@ -47,7 +47,7 @@
         function initSelect2() {
             $('#searchForm select:not(#administrative_region)').select2({
                 width: '100%',
-                placeholder: "{% translate 'All' %}",
+                placeholder: "{{ _("All")|escapejs }}",
                 allowClear: true
             });
             $('#administrative_region').select2({
@@ -64,7 +64,7 @@
                 },
                 width: '100%',
                 minimumInputLength: 1,
-                placeholder: "{% translate 'All' %}",
+                placeholder: "{{ _("All")|escapejs }}",
                 allowClear: true,
                 cache: true,
             });

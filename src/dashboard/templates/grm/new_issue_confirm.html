@@ -145,24 +145,24 @@
 {% block select2 %}
 	<script type="text/javascript">
         $("#id_contact_type").select2({
-            placeholder: "{% translate 'Click to select contact method' %}",
+            placeholder: "{{ _("Click to select contact method")|escapejs }}",
             allowClear: true,
             disabled: {% if obj.contact_information %}false{% else %}true{% endif %},
             width: '100%'
         });
         $("#id_citizen_age_group").select2({
-            placeholder: "{% translate 'Click to select age group' %}",
+            placeholder: "{{ _("Click to select age group")|escapejs }}",
             allowClear: true,
             width: '100%'
         });
         $("#id_gender").select2({
-            placeholder: "{% translate 'Click to select gender' %}",
+            placeholder: "{{ _("Click to select gender")|escapejs }}",
             allowClear: true,
             width: '100%'
         });
 
         $("#id_citizen_group").select2({
-            placeholder: "{% translate 'Click to select socio-professional group' %}",
+            placeholder: "{{ _("Click to select socio-professional group")|escapejs }}",
             allowClear: true,
             width: '100%'
         });
@@ -178,38 +178,38 @@
                 width: '100%'
             });
             $("#id_religious_affiliation").select2({
-                placeholder: "{% translate 'Click to select religious affiliation' %}",
+                placeholder: "{{ _("Click to select religious affiliation")|escapejs }}",
                 allowClear: true,
                 width: '100%'
             }); {% endcomment %}
 
         $("#id_issue_type").select2({
-            placeholder: "{% translate 'Click to select the report' %}",
+            placeholder: "{{ _("Click to select the report")|escapejs }}",
             allowClear: true,
             width: '100%'
         });
         $("#id_issue_sub_type").select2({
-            placeholder: "{% translate 'Click to select an item' %}",
+            placeholder: "{{ _("Click to select an item")|escapejs }}",
             allowClear: true,
             width: '100%'
         });
         $("#id_category").select2({
-            placeholder: "{% translate 'Click to select an item' %}",
+            placeholder: "{{ _("Click to select an item")|escapejs }}",
             allowClear: true,
             width: '100%'
         });
         $("#id_component").select2({
-            placeholder: "{% translate 'Click to select an item' %}",
+            placeholder: "{{ _("Click to select an item")|escapejs }}",
             allowClear: true,
             width: '100%'
         });
         $("#id_sub_component").select2({
-            placeholder: "{% translate 'Click to select an item' %}",
+            placeholder: "{{ _("Click to select an item")|escapejs }}",
             allowClear: true,
             width: '100%'
         });
         $("#id_subproject_group").select2({
-            placeholder: "{% translate 'Click to select an item' %}",
+            placeholder: "{{ _("Click to select an item")|escapejs }}",
             allowClear: true,
             width: '100%'
         });
@@ -233,7 +233,7 @@
                 },
                 width: '100%',
                 minimumInputLength: 1,
-                placeholder: "{% translate 'Click to select location' %}",
+                placeholder: "{{ _("Click to select location")|escapejs }}",
                 allowClear: true,
                 cache: true
             });

@@ -40,17 +40,17 @@
 {% block select2 %}
     <script type="text/javascript">
         $("#id_citizen_age_group").select2({
-            placeholder: "{% translate 'Click to select age group' %}",
+            placeholder: "{{ _("Click to select age group")|escapejs }}",
             allowClear: true,
             width: '100%'
         });
         $("#id_gender").select2({
-            placeholder: "{% translate 'Click to select gender' %}",
+            placeholder: "{{ _("Click to select gender")|escapejs }}",
             allowClear: true,
             width: '100%'
         });
         $("#id_citizen_group").select2({
-            placeholder: "{% translate 'Click to select socio-professional group' %}",
+            placeholder: "{{ _("Click to select socio-professional group")|escapejs }}",
             allowClear: true,
             width: '100%'
         });
@@ -67,17 +67,17 @@
             width: '100%'
         });
         $("#id_citizen_occupation").select2({
-            placeholder: "{% translate 'Click to select occupation status' %}",
+            placeholder: "{{ _("Click to select occupation status")|escapejs }}",
             allowClear: true,
             width: '100%'
         });
         $("#id_citizen_educational_level").select2({
-            placeholder: "{% translate 'Click to select educational level' %}",
+            placeholder: "{{ _("Click to select educational level")|escapejs }}",
             allowClear: true,
             width: '100%'
         });
         $("#id_religious_affiliation").select2({
-            placeholder: "{% translate 'Click to select religious affiliation' %}",
+            placeholder: "{{ _("Click to select religious affiliation")|escapejs }}",
             allowClear: true,
             width: '100%'
         }); {% endcomment %}

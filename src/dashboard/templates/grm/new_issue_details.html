@@ -49,32 +49,32 @@
 {% block select2 %}
 	<script type="text/javascript">
         $("#id_issue_type").select2({
-            placeholder: "{% translate 'Click to select the report' %}",
+            placeholder: "{{ _("Click to select the report")|escapejs }}",
             allowClear: true,
             width: '100%'
         });
         $("#id_category").select2({
-            placeholder: "{% translate 'Click to select an item' %}",
+            placeholder: "{{ _("Click to select an item")|escapejs }}",
             allowClear: true,
             width: '100%'
         });
         $("#id_issue_sub_type").select2({
-            placeholder: "{% translate 'Click to select an item' %}",
+            placeholder: "{{ _("Click to select an item")|escapejs }}",
             allowClear: true,
             width: '100%'
         });
         $("#id_component").select2({
-            placeholder: "{% translate 'Click to select an item' %}",
+            placeholder: "{{ _("Click to select an item")|escapejs }}",
             allowClear: true,
             width: '100%'
         });
         $("#id_sub_component").select2({
-            placeholder: "{% translate 'Click to select an item' %}",
+            placeholder: "{{ _("Click to select an item")|escapejs }}",
             allowClear: true,
             width: '100%'
         });
         $("#id_subproject_group").select2({
-            placeholder: "{% translate 'Click to select an item' %}",
+            placeholder: "{{ _("Click to select an item")|escapejs }}",
             allowClear: true,
             width: '100%'
         });
