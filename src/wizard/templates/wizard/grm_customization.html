@@ -239,7 +239,7 @@
         $button.find('i').toggleClass('fa-times-circle', !isChecked)
             .toggleClass('fa-undo', isChecked);
 
-        const newTitle = isChecked ? '{% translate "Undo deletion" %}' : '{% translate "Delete" %}';
+        const newTitle = isChecked ? '{{ _("Undo deletion")|escapejs }}' : '{{ _("Delete")|escapejs }}';
         $button.attr('title', newTitle);
     }
 
@@ -362,13 +362,13 @@
 
     // Export Summary to PDF ---------------------------------------------
 
-    let summary_title = "{% translate 'GRM Customization Summary' %}";
+    let summary_title = "{{ _("GRM Customization Summary")|escapejs }}";
 
     $(document).on("click", "#export-summary-btn", function () {
         const docDefinition = {
             info: {
                 title: summary_title,
-                author: "{% translate 'GRM system' %}",
+                author: "{{ _("GRM system")|escapejs }}",
             },
             pageMargins: [40, 60, 40, 60],
             content: [],
@@ -429,7 +429,7 @@
                 const $subcomponents = $item.find(".border-left > .border-bottom");
                 if ($subcomponents.length > 0) {
                     docDefinition.content.push({
-                        text: "{% translate 'Subcomponents' %}:",
+                        text: "{{ _("Subcomponents")|escapejs }}:",
                         style: "subheader",
                         margin: [10, 4, 0, 2],
                     });

@@ -233,7 +233,7 @@
                 },
                 width: '100%',
                 minimumInputLength: 1,
-                placeholder: "{% translate 'Search and select villages' %}",
+                placeholder: "{{ _("Search and select villages")|escapejs }}",
                 cache: true
             });
 
@@ -288,7 +288,7 @@
                     },
                     error: function (xhr) {
                         console.error('Error creating user:', xhr);
-                        alert('{% translate "An error occurred while creating the user." %}');
+                        alert('{{ _("An error occurred while creating the user.")|escapejs }}');
                     },
                     complete: function () {
                         enableButton(form);
@@ -312,7 +312,7 @@
                     },
                     error: function (xhr) {
                         console.error('Error loading user list:', xhr);
-                        container.html('<div class="alert alert-danger">{% translate "Error loading user list." %}</div>');
+                        container.html('<div class="alert alert-danger">{{ _("Error loading user list.")|escapejs }}</div>');
                     }
                 });
             }

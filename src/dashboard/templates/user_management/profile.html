@@ -332,7 +332,7 @@
                 let modal_form_picture = $("#modal_form_picture");
                 let id_photo = $("#id_photo");
                 let edit_picture_button = '<br><a class="btn fs12 text-bold text-primary mt-2" ' +
-                    'id="edit_picture"> {% translate "Edit Profile Picture" %} </a>';
+                    'id="edit_picture"> {{ _("Edit Profile Picture")|escapejs }} </a>';
                 modal_form_picture.after(edit_picture_button);
                 id_photo.parent().wrapInner('<div class="text-center"></div>');
                 $("#edit_picture").click(function () {

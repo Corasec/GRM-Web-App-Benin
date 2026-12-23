@@ -179,17 +179,17 @@
 {% block select2 %}
 	<script type="text/javascript">
         $("#id_category").select2({
-            placeholder: "{% translate 'Category' %}",
+            placeholder: "{{ _("Category")|escapejs }}",
             allowClear: true,
             width: '100%'
         });
         $("#id_type").select2({
-            placeholder: "{% translate 'Type' %}",
+            placeholder: "{{ _("Type")|escapejs }}",
             allowClear: true,
             width: '100%'
         });
         $("#id_administrative_region").select2({
-            placeholder: "{% translate 'Location' %}",
+            placeholder: "{{ _("Location")|escapejs }}",
             allowClear: true,
             width: '100%'
         });
@@ -418,7 +418,7 @@
                     });
 
                     const no_issues_msg_html = '<td class="text-center" colspan="3">' +
-						"{% translate "No issues found" %}" + '</td>';
+						"{{ _("No issues found")|escapejs }}" + '</td>';
 
                     if (Object.keys(region_stats).length > 0) {
                         let level = region_stats[Object.keys(region_stats).at(-1)].level;
@@ -475,7 +475,7 @@
         });
 
         let get_choices_url = '{% url 'dashboard:grm:get_choices_for_next_administrative_level' %}?exclude_lower_level=true';
-        let choice_placeholder = "{% translate 'Click to select location' %}";
+        let choice_placeholder = "{{ _("Click to select location")|escapejs }}";
         changeRegionTrigger(get_choices_url, choice_placeholder);
 
         let dp1 = '<div class="input-group-prepend" data-target="#{id}" data-toggle="datetimepicker">' +

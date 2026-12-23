@@ -235,22 +235,22 @@
 {% block select2 %}
 	<script type="text/javascript">
         $("#id_assigned_to").select2({
-            placeholder: "{% translate 'Assigned to' %}",
+            placeholder: "{{ _("Assigned to")|escapejs }}",
             allowClear: true,
             width: '100%'
         });
         $("#id_category").select2({
-            placeholder: "{% translate 'Category' %}",
+            placeholder: "{{ _("Category")|escapejs }}",
             allowClear: true,
             width: '100%'
         });
         $("#id_type").select2({
-            placeholder: "{% translate 'Type' %}",
+            placeholder: "{{ _("Type")|escapejs }}",
             allowClear: true,
             width: '100%'
         });
         $("#id_status").select2({
-            placeholder: "{% translate 'Status' %}",
+            placeholder: "{{ _("Status")|escapejs }}",
             allowClear: true,
             width: '100%'
         });

@@ -47,7 +47,7 @@
 {% block select2 %}
 	<script type="text/javascript">
         $("#id_contact_type").select2({
-            placeholder: "{% translate 'Click to select contact method' %}",
+            placeholder: "{{ _("Click to select contact method")|escapejs }}",
             allowClear: true,
             disabled: {% if obj.contact_information %}false{% else %}true{% endif %}
         });
