@@ -3512,3 +3512,47 @@ msgid ""
 msgstr ""
 "Les superviseurs suivent toutes les plaintes en lecture seule : statistiques, comptes inactifs, relances "
 "et exports. Ils ne peuvent modifier ni les plaintes, ni la configuration du MGP, ni les comptes."
+
+msgid "Confidential content"
+msgstr "Contenu confidentiel"
+
+msgid "Sensitive issue: its content is hidden."
+msgstr "Plainte sensible : son contenu est masqué."
+
+msgid "Reveal the content"
+msgstr "Révéler le contenu"
+
+#, python-format
+msgid ""
+"Your password is asked; the content stays visible for %(minutes)s minutes and the access is "
+"recorded."
+msgstr ""
+"Votre mot de passe vous sera demandé ; le contenu reste visible %(minutes)s minutes et la "
+"consultation est enregistrée."
+
+msgid "Sensitive issue content"
+msgstr "Contenu d'une plainte sensible"
+
+msgid "Complainant name and contact"
+msgstr "Nom et contact du plaignant"
+
+msgid "revealed data"
+msgstr "données révélées"
+
+msgid "date"
+msgstr "date"
+
+msgid "IP address"
+msgstr "adresse IP"
+
+msgid "Sensitive data access"
+msgstr "Consultation de données protégées"
+
+msgid "Sensitive data accesses"
+msgstr "Consultations de données protégées"
+
+msgid "user"
+msgstr "utilisateur"
+
+msgid "issue"
+msgstr "plainte"

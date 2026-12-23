@@ -10,6 +10,7 @@ from django.utils.translation import gettext_lazy as _
 from django.views import View
 
 from common.utils.pinecone_connector import PineconeConnector
+from grm.constants import ANONYMOUS_CHOICE
 from issues.models import CitizenAgeGroup, CitizenGroup, Issue, IssueType
 
 logger = logging.getLogger(__name__)
@@ -118,11 +119,18 @@ class SemanticSearchView(LoginRequiredMixin, View):
             issues_status = {
                 issue_id: {"id": status_id, "name": status_name} for issue_id, status_id, status_name in issues_status
             }
+            # Sensitive issues: never show their content in the results (dashboard rule).
+            sensitive_ids = set(
+                confirmed_issues.filter(id__in=filtered_issues, category__confidentiality_level=ANONYMOUS_CHOICE).values_list(
+                    "id", flat=True
+                )
+            )
             for item in results.object_list:
                 issue_id = _parse_issue_id(item.get('_id'))
                 item['id'] = issue_id
                 item['id_str'] = str(issue_id)
                 item['status'] = issues_status.get(issue_id)
+                item['sensitive'] = issue_id in sensitive_ids
 
         context = {
             "title": _("Search Issues"),

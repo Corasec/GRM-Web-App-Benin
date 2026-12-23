@@ -58,3 +58,50 @@ def is_national_committee(user):
 def can_reveal_in_dashboard(user):
     """Dashboard: only superusers and the national committee can reveal (with their password)."""
     return bool(user and user.is_authenticated and (user.is_superuser or is_national_committee(user)))
+
+
+# --- Content of sensitive issues on the dashboard ---------------------------------------------
+#
+# A sensitive issue (category marked "Sensitive") shows only its generic information to every
+# dashboard account: code, category, type, status, area, committee, dates. Superusers and the
+# national committee reveal its content (summary, resolution, rejection reason, comments,
+# attachments) after re-entering their password; the reveal lasts REVEAL_MINUTES for that browser
+# session and is logged (SensitiveDataAccess). Supervisors and the other accounts never reveal.
+
+REVEAL_SESSION_KEY = "revealed_sensitive_issues"
+REVEAL_MINUTES = 15
+
+
+def _now_ts():
+    from django.utils import timezone
+
+    return timezone.now().timestamp()
+
+
+def grant_content_reveal(request, issue):
+    revealed = dict(request.session.get(REVEAL_SESSION_KEY, {}))
+    now = _now_ts()
+    # Drop expired grants so the session does not grow.
+    revealed = {key: ts for key, ts in revealed.items() if now - ts < REVEAL_MINUTES * 60}
+    revealed[str(issue.id)] = now
+    request.session[REVEAL_SESSION_KEY] = revealed
+
+
+def has_content_reveal(request, issue):
+    if not can_reveal_in_dashboard(request.user):
+        return False
+    ts = request.session.get(REVEAL_SESSION_KEY, {}).get(str(issue.id))
+    return ts is not None and _now_ts() - ts < REVEAL_MINUTES * 60
+
+
+def is_content_hidden(request, issue):
+    """The content of this issue is masked for this request (sensitive and not revealed)."""
+    return bool(issue.is_sensitive) and not has_content_reveal(request, issue)
+
+
+def log_sensitive_access(request, issue, kind):
+    from issues.models import SensitiveDataAccess
+
+    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
+    ip = (forwarded.split(",")[0].strip() if forwarded else request.META.get("REMOTE_ADDR")) or None
+    return SensitiveDataAccess.objects.create(user=request.user, issue=issue, kind=kind, ip_address=ip)

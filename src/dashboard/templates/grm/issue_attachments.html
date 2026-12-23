@@ -18,15 +18,19 @@
 			<div class="row border-bottom">
 				<div class="col-md-9">
 					<div class="align-self-center mt-2">
+						{% if content_hidden %}
+							<span class="text-muted"><i class="fas fa-paperclip mr-2"></i><em>{% translate 'Confidential content' %}</em></span>
+						{% else %}
 						<a href="{{ attachment.file.url }}" target="_blank">
 							<i class="fas fa-paperclip mr-2"></i>
 							{{ attachment.filename }}
 						</a>
 						{% if attachment.description %}<small class="d-block text-muted">{{ attachment.description }}</small>{% endif %}
+						{% endif %}
 					</div>
 				</div>
 				<div class="col-md-3">
-					{% if not read_only %}
+					{% if not read_only and not content_hidden %}
 					<a class="btn pull-right delete-attachment"
 					   data-url="{% url 'dashboard:grm:delete_issue_attachment' obj.id attachment.id %}">
 						<i class="far fa-trash-alt text-danger"></i>

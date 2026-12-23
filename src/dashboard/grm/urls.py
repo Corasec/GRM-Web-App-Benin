@@ -58,6 +58,11 @@ urlpatterns = [
         name="issue_detail",
     ),
     path(
+        "reveal-sensitive-issue-content/<int:issue>/",
+        views.RevealSensitiveIssueContentView.as_view(),
+        name="reveal_sensitive_issue_content",
+    ),
+    path(
         "get-sensitive-issue-data/",
         views.GetSensitiveIssueDataView.as_view(),
         name="get_sensitive_issue_data",

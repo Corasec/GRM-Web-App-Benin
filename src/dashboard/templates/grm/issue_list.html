@@ -9,6 +9,9 @@
 		</td>
 		<td>{{ issue.tracking_code }} {{ issue.id }}</td>
 		<td>
+			{% if issue.is_sensitive %}
+				<em class="text-muted">{% translate 'Confidential content' %}</em>
+			{% else %}
 			{% if issue.description|length > 100 %}
 				<span class="truncate" title="{% translate "Click to show more" %}"
 					  data-full-text="{{ issue.description }}">
@@ -16,6 +19,7 @@
                         </span>
 			{% else %}
 				{{ issue.description }}
+			{% endif %}
 			{% endif %}
 		</td>
 		<td>{{ issue.assignee.name }}</td>

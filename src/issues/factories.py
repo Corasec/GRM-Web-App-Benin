@@ -9,7 +9,7 @@ from factory.django import DjangoModelFactory
 from faker import Faker
 
 from authentication.factories import UserFactory
-from grm.constants import CONFIDENTIALITY_LEVEL_CHOICES, REDIRECTION_PROTOCOL_CHOICES
+from grm.constants import LOW_CHOICE, REDIRECTION_PROTOCOL_CHOICES
 from issues.models import (
     AdministrativeLevel,
     AdministrativeRegion,
@@ -133,7 +133,8 @@ class IssueCategoryFactory(DjangoModelFactory):
     parent = factory.SubFactory(IssueSubTypeFactory)
 
     # Optional fields with sensible defaults
-    confidentiality_level = fuzzy.FuzzyChoice([item[0] for item in CONFIDENTIALITY_LEVEL_CHOICES])
+    # Not sensitive by default: sensitive categories mask the issue content on the dashboard.
+    confidentiality_level = LOW_CHOICE
     redirection_protocol = fuzzy.FuzzyChoice([item[0] for item in REDIRECTION_PROTOCOL_CHOICES])
 
     class Meta:

@@ -29,7 +29,11 @@
     </div>
     <div class="row border-bottom mt-2 mb-3">
         <div class="col-md-10 mb-2 mb-3">
-            {{ comment.comment }}
+            {% if content_hidden %}
+                <em class="text-muted">{% translate 'Confidential content' %}</em>
+            {% else %}
+                {{ comment.comment }}
+            {% endif %}
         </div>
     </div>
 {% empty %}

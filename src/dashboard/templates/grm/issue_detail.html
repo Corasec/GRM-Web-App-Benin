@@ -12,8 +12,26 @@
 				<div class="card-body text-left">
 					<div class="row mr-2">
 						<div class="col-md-12">
+							{% if content_hidden %}
+								<div class="alert alert-warning mb-3" id="sensitive-banner">
+									<i class="fas fa-lock mr-1"></i>
+									{% translate 'Sensitive issue: its content is hidden.' %}
+									{% if can_reveal_content %}
+										<button type="button" class="btn btn-sm btn-light ml-2" id="reveal-content">
+											<i class="fas fa-eye mr-1"></i>{% translate 'Reveal the content' %}
+										</button>
+										<small class="d-block mt-1">
+											{% blocktranslate with minutes=reveal_minutes %}Your password is asked; the content stays visible for {{ minutes }} minutes and the access is recorded.{% endblocktranslate %}
+										</small>
+									{% endif %}
+								</div>
+							{% endif %}
 							<label>{% translate 'Summary' %}</label>
-							<p>{{ obj.description }}</p>
+							{% if content_hidden %}
+								<p><em class="text-muted">{% translate 'Confidential content' %}</em></p>
+							{% else %}
+								<p>{{ obj.description }}</p>
+							{% endif %}
 						</div>
 					</div>
 					<div class="overlay-wrapper">
@@ -146,7 +164,7 @@
 									</label>
 								</div>
 								<div class="col-md-9">
-									{% if confidential %}
+									{% if confidential or content_hidden %}
 										{% translate 'Confidential' %}
 									{% else %}
 										{{ obj.citizen.age_group.name }}
@@ -196,7 +214,7 @@
 							</label>
 						</div>
 						<div class="col-md-9 value">
-							{{ obj.research_result }}
+							{% if content_hidden %}<em class="text-muted">{% translate 'Confidential content' %}</em>{% else %}{{ obj.research_result }}{% endif %}
 						</div>
 					</div>
 					<div class="row mr-2 mb-2 {% if not obj.reject_reason %}d-none{% endif %}" id="reject-reason">
@@ -206,7 +224,7 @@
 							</label>
 						</div>
 						<div class="col-md-9 value">
-							{{ obj.reject_reason }}
+							{% if content_hidden %}<em class="text-muted">{% translate 'Confidential content' %}</em>{% else %}{{ obj.reject_reason }}{% endif %}
 						</div>
 					</div>
 				</div>
@@ -491,7 +509,15 @@
             loadEscalateButtons();
         });
 
+        // The password modal reveals either the complainant (name, contact) or the content of a
+        // sensitive issue.
+        let revealMode = 'complainant';
         $(".show-data").click(function () {
+            revealMode = 'complainant';
+            $('#checkPasswordModal').modal('show');
+        });
+        $("#reveal-content").click(function () {
+            revealMode = 'content';
             $('#checkPasswordModal').modal('show');
         });
 
@@ -506,6 +532,26 @@
         });
 
         $("#check-password").click(function () {
+            if (revealMode === 'content') {
+                $.ajax({
+                    type: "POST",
+                    url: "{% url 'dashboard:grm:reveal_sensitive_issue_content' obj.id %}",
+                    data: {"password": $("#id_password").val()},
+                    success: function (response) {
+                        if (response.success) {
+                            window.location.reload();
+                            return;
+                        }
+                        if (response.msg) {
+                            showPopupMessage(response);
+                        }
+                    },
+                    error: function (data) {
+                        alert(error_server_message + "Error " + data.status);
+                    }
+                });
+                return;
+            }
             $.ajax({
                 type: "POST",
                 url: "{% url 'dashboard:grm:get_sensitive_issue_data' %}",
