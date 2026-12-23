@@ -7,6 +7,8 @@ from django.core.files.storage import default_storage
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
+from grm.utils import clean_phone_number
+
 
 def photo_path(instance, filename):
     filename, file_extension = os.path.splitext(filename)
@@ -48,6 +50,8 @@ class User(AbstractUser):
     def save(self, *args, **kwargs):
         if not self.username:
             self.username = str(uuid.uuid())
+        # One number, national format (01 prefix of the 2024 numbering), whatever the entry point.
+        self.phone_number = clean_phone_number(self.phone_number)
 
         if self.pk:
             try:

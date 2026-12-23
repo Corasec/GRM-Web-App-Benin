@@ -310,6 +310,15 @@ sudo docker compose pull && sudo docker compose up -d     # migrations run autom
 
 Rollback: put the previous tag back in `.env` and `docker compose up -d` (only if the new version added no migration that the old one cannot read).
 
+**Phone numbers (once, after the update that brings `fix_phone_numbers`).** The accounts are saved with one number in the national format of the 2024 Benin numbering (`01 97 00 00 00`); the accounts imported before keep their old format until corrected:
+
+```bash
+sudo docker compose exec django-app ./run.sh django fix_phone_numbers           # report only, nothing written
+sudo docker compose exec django-app ./run.sh django fix_phone_numbers --apply   # write the corrections
+```
+
+The report lists the numbers it could not recognise ("to check"): correct them by hand in User management.
+
 ---
 
 ## 6. Backups
