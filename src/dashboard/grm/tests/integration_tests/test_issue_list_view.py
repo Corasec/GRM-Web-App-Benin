@@ -200,3 +200,35 @@ class IssueListViewTest(DashboardTestCase):
             f"{self.url}?cursor_date={cursor_date}&cursor_id={issue2.id}&direction=previous", ajax=True, user=manager
         )
         assert resp_prev.status_code == 200
+
+    def test_code_filter_does_not_widen_a_committee_list(self):
+        # Before: the code was OR'ed with "assigned to me", so a committee account typing a code
+        # saw every matching issue of the country, and its own issues stayed listed.
+        worker, _ = self._make_worker()
+        own_match = IssueFactory(confirmed=True, assignee=worker, tracking_code="LAC12-1", administrative_region=self.root_region)
+        own_other = IssueFactory(confirmed=True, assignee=worker, tracking_code="DUNE12-2", administrative_region=self.root_region)
+        foreign_match = IssueFactory(confirmed=True, assignee=UserFactory(), tracking_code="LAC99-7", administrative_region=self.root_region)
+
+        html = self.get(f"{self.url}?code=LAC", ajax=True, user=worker).json().get("html", "")
+
+        assert own_match.tracking_code in html
+        assert own_other.tracking_code not in html
+        assert foreign_match.tracking_code not in html
+
+    def test_code_filter_matches_internal_code_for_a_manager(self):
+        manager = UserFactory(grm_manager=True)
+        issue = IssueFactory(confirmed=True, internal_code="ADE14-720-13", tracking_code="x1", administrative_region=self.root_region)
+        other = IssueFactory(confirmed=True, internal_code="A24-712-12", tracking_code="x2", administrative_region=self.root_region)
+
+        html = self.get(f"{self.url}?code=ade14", ajax=True, user=manager).json().get("html", "")
+
+        assert issue.internal_code in html
+        assert other.internal_code not in html
+
+    def test_account_without_role_sees_no_issue(self):
+        IssueFactory(confirmed=True, tracking_code="VISIBLE1", assignee=UserFactory(), administrative_region=self.root_region)
+        nobody = UserFactory()
+
+        html = self.get(self.url, ajax=True, user=nobody).json().get("html", "")
+
+        assert "VISIBLE1" not in html
