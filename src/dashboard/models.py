@@ -202,15 +202,17 @@ class PerformanceMetrics(models.Model):
         prev_end_date = start_date
         previous_issues = base_qs.filter(intake_date__range=[prev_start_date, prev_end_date])
 
-        # --- USER ADOPTION METRICS (using User.last_login) ---
+        # --- USER ADOPTION METRICS (last use of the dashboard or the mobile app, User.last_seen) ---
         metric_name, lookback_days = cls._user_adoption_window_for_period(period)
 
         lookback_start = end_date - timedelta(days=lookback_days)
         prev_lookback_start = lookback_start - timedelta(days=lookback_days)
         prev_lookback_end = lookback_start
 
-        active_users = User.objects.filter(last_login__range=[lookback_start, end_date]).count()
-        prev_active_users = User.objects.filter(last_login__range=[prev_lookback_start, prev_lookback_end]).count()
+        active_users = User.objects.filter(is_active=True, last_seen__range=[lookback_start, end_date]).count()
+        prev_active_users = User.objects.filter(
+            is_active=True, last_seen__range=[prev_lookback_start, prev_lookback_end]
+        ).count()
         active_change = cls._calculate_percentage_change(active_users, prev_active_users)
 
         # --- NEW ISSUES ---
@@ -528,11 +530,11 @@ class RegionPerformanceMetrics(models.Model):
             return cached
 
         active_gov = GovernmentWorker.objects.filter(
-            administrative_region_id__in=region_ids, user__last_login__gte=start_date, user__last_login__lte=end_date
+            administrative_region_id__in=region_ids, user__last_seen__gte=start_date, user__last_seen__lte=end_date
         ).values_list('user_id', flat=True)
 
         active_fac = Facilitator.objects.filter(
-            administrative_region_id__in=region_ids, user__last_login__gte=start_date, user__last_login__lte=end_date
+            administrative_region_id__in=region_ids, user__last_seen__gte=start_date, user__last_seen__lte=end_date
         ).values_list('user_id', flat=True)
 
         active_users = set(active_gov) | set(active_fac)

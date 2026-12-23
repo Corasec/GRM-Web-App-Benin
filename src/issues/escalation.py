@@ -43,6 +43,8 @@ def escalate_issue(issue, user=None, reason="", automatic=False):
     issue.escalated_date = timezone.now()
     if reason:
         issue.escalation_reason = reason
+    if user is not None:
+        user.update_last_activity()
     issue.timeline_user = user
     issue.timeline_assignment = {"kind": IssueEvent.ESCALATED, "text": reason or "", "automatic": automatic}
     issue.save()
@@ -80,6 +82,8 @@ def de_escalate_issue(issue, user=None):
 
     issue.assignee = target
     issue.escalate_flag = False
+    if user is not None:
+        user.update_last_activity()
     issue.timeline_user = user
     issue.timeline_assignment = {"kind": IssueEvent.DE_ESCALATED}
     issue.save()

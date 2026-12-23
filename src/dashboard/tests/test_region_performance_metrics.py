@@ -156,7 +156,7 @@ class RegionPerformanceMetricsTest(TestCase):
         IssueFactory(administrative_region=child_a, confirmed=True)
         IssueFactory(administrative_region=child_b, confirmed=True)
         # create a worker in a child
-        GovernmentWorkerFactory(administrative_region=child_a, user__last_login=timezone.now())
+        GovernmentWorkerFactory(administrative_region=child_a, user__last_seen=timezone.now())
 
         data = RegionPerformanceMetrics.calculate_data(region=parent, category=None, period=WEEKLY_CHOICE, days=7)
 

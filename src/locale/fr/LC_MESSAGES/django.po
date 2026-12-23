@@ -4060,3 +4060,18 @@ msgstr "La plainte a été rejetée : %(reason)s"
 
 msgid "This complaint was recorded before the detailed history: its first steps are rebuilt from its dates and status changes, and may be incomplete."
 msgstr "Cette plainte a été enregistrée avant l'historique détaillé : ses premières étapes sont reconstituées à partir de ses dates et changements de statut, et peuvent être incomplètes."
+
+msgid "Last use"
+msgstr "Dernière utilisation"
+
+msgid "Last action"
+msgstr "Dernière action"
+
+msgid "last use"
+msgstr "dernière utilisation"
+
+msgid "Last action on the issues (creation, change, comment, attachment, escalation, export...)"
+msgstr "Dernière action sur les plaintes (création, modification, commentaire, pièce jointe, escalade, export…)"
+
+msgid "Last use of the dashboard or of the mobile app (reading the issues included)"
+msgstr "Dernière utilisation du dashboard ou de l'application mobile (consultation des plaintes comprise)"

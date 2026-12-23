@@ -3,6 +3,7 @@ from django.shortcuts import render
 from django.utils.translation import gettext_lazy as _
 from rest_framework import status
 
+from authentication.activity import mark_seen
 from dashboard.authentication.forms import EmailAuthenticationForm
 from wizard.models import WizardSection
 
@@ -77,7 +78,7 @@ class CustomLoginView(LoginView):
             form.add_error(None, _("Login is not allowed until the customization wizard is completed."))
             return self.form_invalid(form)
 
-        # Update last_activity for login action
-        user.update_last_activity()
+        # Login = a use of the dashboard (last use), not an action on the issues
+        mark_seen(user, force=True)
 
         return super().form_valid(form)

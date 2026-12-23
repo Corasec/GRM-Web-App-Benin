@@ -90,6 +90,8 @@ class IssueTimelineTest(TestCase):
         de_escalate_issue(issue, user=self.national)
 
         first, second, back = issue.events.exclude(kind=IssueEvent.RECEIVED)
+        self.ccgp.refresh_from_db()
+        assert self.ccgp.last_activity is not None  # escalating is an action of the committee
         assert (first.kind, first.text, first.assignee, first.user) == (
             IssueEvent.ESCALATED,
             "Hors compétence",

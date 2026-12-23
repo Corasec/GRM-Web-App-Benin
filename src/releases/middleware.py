@@ -17,6 +17,7 @@ from django.http import JsonResponse
 from django.urls import reverse
 from rest_framework.authtoken.models import Token
 
+from authentication.activity import mark_seen
 from releases import versioning
 
 EXEMPT_PREFIXES = (
@@ -53,6 +54,8 @@ class MobileAppVersionMiddleware:
         if token is None or not token.user.is_active or not _is_mobile_account(token.user):
             return None  # DRF answers invalid tokens itself
 
+        # Any call of the app (synchronisation, reading its issues) is a use of the app
+        mark_seen(token.user)
         header = request.META.get("HTTP_APP_VERSION", "")
         versioning.record_app_version(token.user, header)
 

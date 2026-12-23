@@ -294,7 +294,7 @@ class UserDetailViewTest(DashboardTestCase):
     def test_activity_level_active(self):
         """Should show active status for users active in last 7 days"""
         # Set last activity to 3 days ago
-        self.case_manager_user.last_activity = timezone.now() - timedelta(days=3)
+        self.case_manager_user.last_seen = timezone.now() - timedelta(days=3)
         self.case_manager_user.save()
 
         url = reverse("dashboard:user_management:detail", kwargs={"pk": self.case_manager_user.id})
@@ -306,9 +306,9 @@ class UserDetailViewTest(DashboardTestCase):
         assert activity_level["badge_color"] == "badge-primary"
 
     def test_activity_level_low_activity(self):
-        """Should show low activity for users active 7-20 days ago"""
+        """Should show low activity for users last seen 7-30 days ago"""
         # Set last activity to 15 days ago
-        self.case_manager_user.last_activity = timezone.now() - timedelta(days=15)
+        self.case_manager_user.last_seen = timezone.now() - timedelta(days=15)
         self.case_manager_user.save()
 
         url = reverse("dashboard:user_management:detail", kwargs={"pk": self.case_manager_user.id})
@@ -320,9 +320,9 @@ class UserDetailViewTest(DashboardTestCase):
         assert activity_level["badge_color"] == "badge-warning"
 
     def test_activity_level_inactive(self):
-        """Should show inactive for users not active in 20+ days"""
-        # Set last activity to 30 days ago
-        self.case_manager_user.last_activity = timezone.now() - timedelta(days=30)
+        """Should show inactive for users not seen for more than 30 days"""
+        # Last use 35 days ago
+        self.case_manager_user.last_seen = timezone.now() - timedelta(days=35)
         self.case_manager_user.save()
 
         url = reverse("dashboard:user_management:detail", kwargs={"pk": self.case_manager_user.id})
@@ -335,7 +335,7 @@ class UserDetailViewTest(DashboardTestCase):
 
     def test_activity_level_never_active(self):
         """Should show inactive for users who never logged in"""
-        self.case_manager_user.last_activity = None
+        self.case_manager_user.last_seen = None
         self.case_manager_user.save()
 
         url = reverse("dashboard:user_management:detail", kwargs={"pk": self.case_manager_user.id})
@@ -348,7 +348,7 @@ class UserDetailViewTest(DashboardTestCase):
 
     def test_last_activity_display_today(self):
         """Should display 'Today' for today's activity"""
-        self.case_manager_user.last_activity = timezone.now()
+        self.case_manager_user.last_seen = timezone.now()
         self.case_manager_user.save()
 
         url = reverse("dashboard:user_management:detail", kwargs={"pk": self.case_manager_user.id})
@@ -359,7 +359,7 @@ class UserDetailViewTest(DashboardTestCase):
 
     def test_last_activity_display_yesterday(self):
         """Should display '1 day ago' for yesterday's activity"""
-        self.case_manager_user.last_activity = timezone.now() - timedelta(days=1)
+        self.case_manager_user.last_seen = timezone.now() - timedelta(days=1)
         self.case_manager_user.save()
 
         url = reverse("dashboard:user_management:detail", kwargs={"pk": self.case_manager_user.id})
@@ -370,7 +370,7 @@ class UserDetailViewTest(DashboardTestCase):
 
     def test_last_activity_display_multiple_days(self):
         """Should display 'X days ago' for multiple days"""
-        self.case_manager_user.last_activity = timezone.now() - timedelta(days=5)
+        self.case_manager_user.last_seen = timezone.now() - timedelta(days=5)
         self.case_manager_user.save()
 
         url = reverse("dashboard:user_management:detail", kwargs={"pk": self.case_manager_user.id})

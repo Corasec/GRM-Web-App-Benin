@@ -153,6 +153,7 @@ def _save(workbook):
 
 
 def _log(request, kind, filters, rows, with_summaries=False):
+    request.user.update_last_activity()
     DataExport.objects.create(
         user=request.user,
         kind=kind,

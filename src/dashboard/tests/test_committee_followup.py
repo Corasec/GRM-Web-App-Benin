@@ -64,9 +64,9 @@ class MobileAdoptionTest(DashboardTestCase):
         now = timezone.now()
         region = AdministrativeRegionFactory(parent=self.root_region)
         for last_activity, version in ((now - timedelta(days=2), "2.0.3"), (now - timedelta(days=20), "2.0.1"), (None, "")):
-            user = UserFactory(last_activity=last_activity, mobile_app_version=version)
+            user = UserFactory(last_seen=last_activity, mobile_app_version=version)
             GovernmentWorker.objects.create(user=user, department=IssueDepartmentFactory(), administrative_region=region)
-        facilitator = UserFactory(last_activity=now, mobile_app_version="v2.0.3 - 7")
+        facilitator = UserFactory(last_seen=now, mobile_app_version="v2.0.3 - 7")
         Facilitator.objects.create(user=facilitator, administrative_region=region)
         MobileRelease.objects.create(version_code=7, version_name="2.0.3", size=1, sha256="x", mandatory=True)
 

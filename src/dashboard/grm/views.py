@@ -716,6 +716,7 @@ class EditIssueView(IssueMixin, LoginRequiredAndAJAXRequestMixin, generic.View):
         self.obj.assignee = worker.user
         self.obj.timeline_user = request.user
         self.obj.save()
+        request.user.update_last_activity()
 
         # Send assignment notification
         try:

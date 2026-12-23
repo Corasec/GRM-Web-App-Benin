@@ -31,9 +31,9 @@ class CustomLoginViewTest(DashboardTestCase):
         assert resp.status_code == 200
         assert resp.context["user"].is_authenticated
 
-        # Check last_activity was updated
+        # Login = a use of the dashboard (last use)
         self.grm_owner_user.refresh_from_db()
-        assert self.grm_owner_user.last_activity >= before
+        assert self.grm_owner_user.last_seen >= before
 
     def test_normal_user_blocked_if_wizard_incomplete(self):
         # wizard not complete
