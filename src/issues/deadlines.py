@@ -10,6 +10,7 @@ Processing deadlines of the committees (COSO: CCGP 3, CLGP 3, national 5 working
 """
 
 from datetime import date, timedelta
+from functools import lru_cache
 
 from django.utils import timezone
 
@@ -87,24 +88,15 @@ def _latest_overdue_reception(days: int, today: date) -> date:
     return reception
 
 
-def filter_overdue(queryset, today=None):
+def annotate_deadline_inputs(queryset):
     """
-    Issues of ``queryset`` that are overdue, computed in SQL with the same rule as ``is_overdue``:
-    open, with a processing time (category, else the department of the assignee's committee), and
-    whose deadline counted from the reception (creation or last escalation) is past.
+    Add ``_processing_days`` (category, else the committee department of the assignee) and
+    ``_reception`` (local date of the creation or of the last escalation) to the issues.
     """
-    from django.db.models import Case, F, Q, When
+    from django.db.models import Case, F, When
     from django.db.models.functions import Coalesce, Greatest, TruncDate
 
-    from issues.models import IssueCategory, IssueDepartment
-
-    today = today or timezone.localdate()
-    durations = set(IssueCategory.objects.filter(processing_days__gt=0).values_list("processing_days", flat=True))
-    durations |= set(IssueDepartment.objects.filter(processing_days__gt=0).values_list("processing_days", flat=True))
-    if not durations:
-        return queryset.none()
-
-    queryset = queryset.annotate(
+    return queryset.annotate(
         _processing_days=Case(
             When(category__processing_days__gt=0, then=F("category__processing_days")),
             default=F("assignee__governmentworker__department__processing_days"),
@@ -114,6 +106,30 @@ def filter_overdue(queryset, today=None):
             tzinfo=timezone.get_current_timezone(),
         ),
     )
+
+
+@lru_cache(maxsize=4096)
+def cached_deadline(reception: date, days: int) -> date:
+    return add_working_days(reception, days)
+
+
+def filter_overdue(queryset, today=None):
+    """
+    Issues of ``queryset`` that are overdue, computed in SQL with the same rule as ``is_overdue``:
+    open, with a processing time (category, else the department of the assignee's committee), and
+    whose deadline counted from the reception (creation or last escalation) is past.
+    """
+    from django.db.models import Q
+
+    from issues.models import IssueCategory, IssueDepartment
+
+    today = today or timezone.localdate()
+    durations = set(IssueCategory.objects.filter(processing_days__gt=0).values_list("processing_days", flat=True))
+    durations |= set(IssueDepartment.objects.filter(processing_days__gt=0).values_list("processing_days", flat=True))
+    if not durations:
+        return queryset.none()
+
+    queryset = annotate_deadline_inputs(queryset)
     late = Q()
     for days in sorted(durations):
         late |= Q(_processing_days=days, _reception__lte=_latest_overdue_reception(days, today))

@@ -42,6 +42,7 @@ from dashboard.mixins import (
     SupervisionAndAJAXMixin,
     SupervisionPermissionMixin,
 )
+from dashboard.performance_diagnostics.followup import commune_deadlines, mobile_adoption
 from dashboard.models import (
     PerformanceMetrics,
     RegionPerformanceMetrics,
@@ -416,6 +417,20 @@ class RegionPerformanceAPIView(SupervisionAndAJAXMixin, DataTableMixin, generic.
             'performance_badge_text': perf_status.get('badge_text') if isinstance(perf_status, dict) else '',
             'performance_sort_order': perf_status.get('sort_order') if isinstance(perf_status, dict) else 0,
         }
+
+
+class CommuneDeadlinesAPIView(SupervisionAndAJAXMixin, generic.View):
+    """Deadlines kept per commune, most overdue first (committees to remind)."""
+
+    def get(self, request, *args, **kwargs):
+        return JsonResponse({"communes": commune_deadlines(request.user)})
+
+
+class MobileAdoptionAPIView(SupervisionAndAJAXMixin, generic.View):
+    """Activity of the field accounts in the mobile app and installed versions."""
+
+    def get(self, request, *args, **kwargs):
+        return JsonResponse(mobile_adoption())
 
 
 class InactiveUsersAPIView(SupervisionAndAJAXMixin, DataTableMixin, generic.View):

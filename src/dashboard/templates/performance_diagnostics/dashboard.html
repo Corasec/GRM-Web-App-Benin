@@ -62,6 +62,44 @@
 		<i class="fas fa-2x fa-sync-alt fa-spin"></i>
 	</div>
 
+	<!-- Deadlines per commune and mobile app adoption -->
+	<div class="row">
+		<div class="col-lg-8">
+			<div class="card">
+				<div class="card-header">
+					<h3 class="card-title">{% translate "Deadlines kept per commune" %}</h3>
+					<div class="card-tools small text-muted">{% translate "Most overdue first, since the start" %}</div>
+				</div>
+				<div class="card-body table-responsive p-0" style="max-height: 460px;">
+					<table class="table table-sm table-hover mb-0">
+						<thead>
+						<tr>
+							<th>{% translate "Commune" %}</th>
+							<th class="text-right">{% translate "Issues received" %}</th>
+							<th class="text-right">{% translate "Issues in progress" %}</th>
+							<th class="text-right">{% translate "Overdue issues" %}</th>
+							<th class="text-right">{% translate "Closed on time" %}</th>
+						</tr>
+						</thead>
+						<tbody id="commune-deadlines">
+						<tr><td colspan="5" class="text-center"><i class="fas fa-sync-alt fa-spin"></i></td></tr>
+						</tbody>
+					</table>
+				</div>
+			</div>
+		</div>
+		<div class="col-lg-4">
+			<div class="card">
+				<div class="card-header">
+					<h3 class="card-title">{% translate "Mobile app adoption" %}</h3>
+				</div>
+				<div class="card-body" id="mobile-adoption">
+					<div class="text-center"><i class="fas fa-sync-alt fa-spin"></i></div>
+				</div>
+			</div>
+		</div>
+	</div>
+
 	<!-- Status Bottlenecks Container -->
 	<div id="status-bottlenecks-container"></div>
 	<div class="text-center mt-3" id="status-bottlenecks-spin">
@@ -1131,6 +1169,90 @@
         document.addEventListener("region:changed", function(event) {
             clearAIInsights();
         });
+	</script>
+	<script type="text/javascript">
+        // Deadlines per commune (committees to remind) and adoption of the mobile app.
+        (function () {
+            const LIST_URL = "{% url 'dashboard:grm:review_issues' %}";
+            const TXT_ADOPT = {
+                total: "{{ _('Accounts')|escapejs }}",
+                active7: "{{ _('Active in the last 7 days')|escapejs }}",
+                active30: "{{ _('Active in the last 30 days')|escapejs }}",
+                never: "{{ _('Never synchronised')|escapejs }}",
+                outdated: "{{ _('Version older than the required one')|escapejs }}",
+                versions: "{{ _('Installed versions')|escapejs }}",
+                required: "{{ _('Required version')|escapejs }}",
+                none: "{{ _('No data')|escapejs }}",
+            };
+            function fmt(n) {
+                return (n === null || n === undefined) ? '–' : Number(n).toLocaleString('fr');
+            }
+            function pct(part, total) {
+                return total ? ' (' + Math.round(100 * part / total) + ' %)' : '';
+            }
+
+            $.getJSON("{% url 'dashboard:performance_diagnostics:api_commune_deadlines' %}", function (data) {
+                let body = $('#commune-deadlines').empty();
+                if (!data.communes.length) {
+                    body.append($('<tr><td colspan="5" class="text-center text-muted"></td></tr>').find('td').text(TXT_ADOPT.none).end());
+                    return;
+                }
+                data.communes.forEach(function (row) {
+                    let tr = $('<tr></tr>');
+                    tr.append($('<td></td>').append($('<span></span>').text(row.name))
+                        .append($('<small class="text-muted ml-1"></small>').text(row.department)));
+                    tr.append($('<td class="text-right"></td>').text(fmt(row.total)));
+                    tr.append($('<td class="text-right"></td>').text(fmt(row.open)));
+                    let overdue = $('<td class="text-right"></td>');
+                    if (row.overdue) {
+                        overdue.append($('<a class="text-danger text-bold"></a>')
+                            .attr('href', LIST_URL + '?' + $.param({region: row.id, overdue: 1})).text(fmt(row.overdue)));
+                    } else {
+                        overdue.text('0');
+                    }
+                    tr.append(overdue);
+                    let rate = row.on_time_rate === null ? '–' : row.on_time_rate + ' %';
+                    let rateClass = row.on_time_rate === null ? '' : (row.on_time_rate >= 80 ? 'text-success' : (row.on_time_rate >= 50 ? 'text-warning' : 'text-danger'));
+                    tr.append($('<td class="text-right text-bold"></td>').addClass(rateClass).text(rate));
+                    body.append(tr);
+                });
+            });
+
+            $.getJSON("{% url 'dashboard:performance_diagnostics:api_mobile_adoption' %}", function (data) {
+                let box = $('#mobile-adoption').empty();
+                data.accounts.forEach(function (group) {
+                    let block = $('<div class="mb-3"></div>');
+                    block.append($('<div class="text-bold"></div>').text(group.label + ' : ' + fmt(group.total)));
+                    [['active7', group.active_7], ['active30', group.active_30], ['never', group.never]].forEach(function (item) {
+                        block.append($('<div class="d-flex justify-content-between small"></div>')
+                            .append($('<span></span>').text(TXT_ADOPT[item[0]]))
+                            .append($('<span></span>').text(fmt(item[1]) + pct(item[1], group.total))));
+                    });
+                    if (data.minimum_version) {
+                        block.append($('<div class="d-flex justify-content-between small text-danger"></div>')
+                            .append($('<span></span>').text(TXT_ADOPT.outdated))
+                            .append($('<span></span>').text(fmt(group.outdated) + pct(group.outdated, group.total))));
+                    }
+                    box.append(block);
+                });
+                let versions = $('<div></div>');
+                versions.append($('<div class="text-bold"></div>').text(TXT_ADOPT.versions)
+                    .append(data.minimum_version ? $('<small class="text-muted ml-1"></small>')
+                        .text('(' + TXT_ADOPT.required + ' : ' + data.minimum_version + ')') : ''));
+                let max = Math.max.apply(null, data.versions.map(function (v) { return v.count; }).concat([1]));
+                data.versions.forEach(function (version) {
+                    let row = $('<div class="mb-1"></div>');
+                    row.append($('<div class="d-flex justify-content-between small"></div>')
+                        .append($('<span></span>').text(version.name))
+                        .append($('<span></span>').text(fmt(version.count))));
+                    row.append($('<div class="progress" style="height:.4rem"></div>').append(
+                        $('<div class="progress-bar"></div>').addClass(version.outdated ? 'bg-danger' : 'bg-primary')
+                            .css('width', 100 * version.count / max + '%')));
+                    versions.append(row);
+                });
+                box.append(versions);
+            });
+        })();
 	</script>
 
 {% endblock %}

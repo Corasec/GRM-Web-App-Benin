@@ -3667,3 +3667,83 @@ msgstr "Non renseigné"
 
 msgid "No committee"
 msgstr "Sans comité"
+
+msgid "Age of the issues in progress"
+msgstr "Ancienneté des plaintes en cours"
+
+msgid "Within the deadline"
+msgstr "Dans les délais"
+
+#, python-format
+msgid "More than %(days)s days"
+msgstr "Plus de %(days)s jours"
+
+#, python-format
+msgid "%(low)s to %(high)s days"
+msgstr "%(low)s à %(high)s jours"
+
+msgid "Deadlines kept per processing level"
+msgstr "Respect des délais par niveau de traitement"
+
+msgid "Level"
+msgstr "Niveau"
+
+msgid "Closed"
+msgstr "Clôturées"
+
+msgid "Closed on time"
+msgstr "Clôturées dans les délais"
+
+msgid "Escalations and appeals"
+msgstr "Escalades et recours"
+
+msgid "Escalated issues"
+msgstr "Plaintes escaladées"
+
+msgid "Appeals"
+msgstr "Recours"
+
+msgid "Escalated issues, now handled by:"
+msgstr "Plaintes escaladées, traitées aujourd'hui par :"
+
+msgid "Deadlines kept per commune"
+msgstr "Respect des délais par commune"
+
+msgid "Most overdue first, since the start"
+msgstr "Les plus en retard d'abord, depuis le début"
+
+msgid "Commune"
+msgstr "Commune"
+
+msgid "Mobile app adoption"
+msgstr "Utilisation de l'application mobile"
+
+msgid "Committee accounts"
+msgstr "Comptes de comité"
+
+msgid "Facilitator accounts"
+msgstr "Comptes de facilitateur"
+
+msgid "Active in the last 7 days"
+msgstr "Actifs ces 7 derniers jours"
+
+msgid "Active in the last 30 days"
+msgstr "Actifs ces 30 derniers jours"
+
+msgid "Never synchronised"
+msgstr "Jamais synchronisés"
+
+msgid "Version older than the required one"
+msgstr "Version obligatoire non installée (ou inconnue)"
+
+msgid "Installed versions"
+msgstr "Versions installées"
+
+msgid "Required version"
+msgstr "Version obligatoire"
+
+msgid "Unknown (never synchronised)"
+msgstr "Inconnue (jamais synchronisé)"
+
+msgid "No data"
+msgstr "Aucune donnée"

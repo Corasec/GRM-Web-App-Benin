@@ -136,6 +136,49 @@ class HomeOverviewTest(DashboardTestCase):
 
         assert [row["id"] for row in rows] == [short_deadline.id, long_deadline.id]
 
+    def test_age_of_the_issues_in_progress(self):
+        self.issue()  # 0-3 days, on time
+        self.issue(created_days_ago=20)  # 11-30 days, overdue
+        self.issue(created_days_ago=45)  # more than 30 days, overdue
+        self.issue(status=self.resolved, created_days_ago=45, resolved_after_days=1)  # closed: not counted
+
+        aging = home_overview(self.manager, {})["aging"]
+
+        assert [(row["on_time"], row["late"]) for row in aging] == [(1, 0), (0, 0), (0, 1), (0, 1)]
+
+    def test_deadlines_kept_per_level(self):
+        national = UserFactory()
+        GovernmentWorker.objects.create(
+            user=national,
+            department=IssueDepartmentFactory(name="Comité national", processing_days=5),
+            administrative_region=self.root_region,
+        )
+        self.issue(status=self.resolved, created_days_ago=20, resolved_after_days=1)  # on time (3 days)
+        self.issue(status=self.resolved, created_days_ago=20, resolved_after_days=15)  # late
+        self.issue(created_days_ago=20)  # open, overdue
+        self.issue(assignee=national, status=self.rejected, created_days_ago=3, resolved_after_days=1)
+
+        rows = {row["name"]: row for row in home_overview(self.manager, {})["deadlines_by_level"]}
+
+        assert (rows["CCGP"]["closed"], rows["CCGP"]["closed_on_time"], rows["CCGP"]["on_time_rate"]) == (2, 1, 50)
+        assert (rows["CCGP"]["open"], rows["CCGP"]["overdue"]) == (1, 1)
+        assert rows["Comité national"]["on_time_rate"] == 100
+
+    def test_escalations_and_appeals(self):
+        clgp = UserFactory()
+        GovernmentWorker.objects.create(
+            user=clgp, department=IssueDepartmentFactory(name="CLGP"), administrative_region=self.root_region
+        )
+        escalated = self.issue(assignee=clgp)
+        Issue.objects.filter(id=escalated.id).update(escalated_date=timezone.now())
+        self.issue(appeal_status=True)
+        self.issue()
+
+        data = home_overview(self.manager, {})["escalations"]
+
+        assert (data["escalated"], data["appeals"]) == (1, 1)
+        assert [(row["name"], row["count"]) for row in data["now_at"]] == [("CLGP", 1)]
+
     def test_committee_account_sees_only_its_issues(self):
         self.issue()
         self.issue(assignee=UserFactory())

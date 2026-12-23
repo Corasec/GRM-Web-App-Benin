@@ -10,6 +10,9 @@
 		.bar-row .progress { height: .5rem; margin-top: .15rem; }
 		.breakdown { max-height: 420px; overflow-y: auto; }
 		#trend-wrapper { position: relative; height: 260px; }
+		.legend-box { display: inline-block; width: .8rem; height: .8rem; vertical-align: middle; }
+		.aging-row { margin-bottom: .6rem; }
+		.aging-row .progress { height: 1rem; }
 	</style>
 {% endblock extracss %}
 
@@ -106,6 +109,62 @@
 		</div>
 		<div class="card-body">
 			<div id="trend-wrapper"><canvas id="trend"></canvas></div>
+		</div>
+	</div>
+
+	{# --- follow-up: age of the issues in progress, deadlines per level, escalations --- #}
+	<div class="row">
+		<div class="col-lg-4">
+			<div class="card">
+				<div class="card-header">
+					<h3 class="card-title">{% translate "Age of the issues in progress" %}</h3>
+				</div>
+				<div class="card-body" id="aging"></div>
+				<div class="card-footer small text-muted">
+					<span class="legend-box bg-success"></span> {% translate "Within the deadline" %}
+					<span class="legend-box bg-danger ml-3"></span> {% translate "Overdue issues" %}
+				</div>
+			</div>
+		</div>
+		<div class="col-lg-5">
+			<div class="card">
+				<div class="card-header">
+					<h3 class="card-title">{% translate "Deadlines kept per processing level" %}</h3>
+				</div>
+				<div class="card-body table-responsive p-0">
+					<table class="table table-sm mb-0">
+						<thead>
+						<tr>
+							<th>{% translate "Level" %}</th>
+							<th class="text-right">{% translate "Closed" %}</th>
+							<th class="text-right">{% translate "Closed on time" %}</th>
+							<th class="text-right">{% translate "Issues in progress" %}</th>
+							<th class="text-right">{% translate "Overdue issues" %}</th>
+						</tr>
+						</thead>
+						<tbody id="deadlines-by-level"></tbody>
+					</table>
+				</div>
+			</div>
+		</div>
+		<div class="col-lg-3">
+			<div class="card">
+				<div class="card-header">
+					<h3 class="card-title">{% translate "Escalations and appeals" %}</h3>
+				</div>
+				<div class="card-body">
+					<div class="d-flex justify-content-between">
+						<span>{% translate "Escalated issues" %}</span>
+						<span class="text-bold" id="escalated"></span>
+					</div>
+					<div class="d-flex justify-content-between mb-2">
+						<span>{% translate "Appeals" %}</span>
+						<span class="text-bold" id="appeals"></span>
+					</div>
+					<div class="small text-muted mb-1">{% translate "Escalated issues, now handled by:" %}</div>
+					<div id="escalated-now-at"></div>
+				</div>
+			</div>
 		</div>
 	</div>
 
@@ -307,6 +366,50 @@
             });
         }
 
+        function renderAging(rows) {
+            let box = $('#aging').empty();
+            let max = Math.max.apply(null, rows.map(function (r) { return r.on_time + r.late; }).concat([1]));
+            rows.forEach(function (row) {
+                let total = row.on_time + row.late;
+                let item = $('<div class="aging-row"></div>');
+                item.append($('<div class="bar-label d-flex justify-content-between"></div>')
+                    .append($('<span></span>').text(row.label))
+                    .append($('<span class="text-bold"></span>').text(fmt(total))));
+                let bar = $('<div class="progress"></div>');
+                bar.append($('<div class="progress-bar bg-success"></div>').css('width', 100 * row.on_time / max + '%')
+                    .attr('title', fmt(row.on_time)));
+                bar.append($('<div class="progress-bar bg-danger"></div>').css('width', 100 * row.late / max + '%')
+                    .attr('title', fmt(row.late)));
+                box.append(item.append(bar));
+            });
+        }
+
+        function renderDeadlinesByLevel(rows) {
+            let body = $('#deadlines-by-level').empty();
+            if (!rows.length) {
+                body.append($('<tr><td colspan="5" class="text-center text-muted"></td></tr>').find('td').text(TXT.none).end());
+                return;
+            }
+            rows.forEach(function (row) {
+                let tr = $('<tr></tr>');
+                tr.append($('<td></td>').text(row.name));
+                tr.append($('<td class="text-right"></td>').text(fmt(row.closed)));
+                let rate = row.on_time_rate === null ? '–' : row.on_time_rate + ' %';
+                let rateClass = row.on_time_rate === null ? '' : (row.on_time_rate >= 80 ? 'text-success' : (row.on_time_rate >= 50 ? 'text-warning' : 'text-danger'));
+                tr.append($('<td class="text-right text-bold"></td>').addClass(rateClass).text(rate));
+                tr.append($('<td class="text-right"></td>').text(fmt(row.open)));
+                tr.append($('<td class="text-right text-danger"></td>').text(fmt(row.overdue)));
+                body.append(tr);
+            });
+        }
+
+        function renderEscalations(data, total) {
+            let share = total ? ' (' + Math.round(100 * data.escalated / total) + ' %)' : '';
+            $('#escalated').text(fmt(data.escalated) + share);
+            $('#appeals').text(fmt(data.appeals));
+            renderBars('#escalated-now-at', data.now_at, null);
+        }
+
         function renderOverdue(rows) {
             let body = $('#overdue-list').empty();
             if (!rows.length) {
@@ -350,6 +453,9 @@
             renderBars('#by-area', data.areas, 'region', {drill: true});
             renderAreaPath(data.area_path);
             renderOverdue(data.overdue);
+            renderAging(data.aging);
+            renderDeadlinesByLevel(data.deadlines_by_level);
+            renderEscalations(data.escalations, k.total);
         }
 
         function load() {
