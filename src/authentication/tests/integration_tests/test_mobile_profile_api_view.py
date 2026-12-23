@@ -155,7 +155,7 @@ class MobileProfileAPIViewTest(APITestCase):
 
         assert response.data["user"]["id"] == user.id
         assert response.data["user"]["name"] == user.name
-        assert response.data["user"]["phone"] == "+22990000000"
+        assert response.data["user"]["phone"] == "01 90 00 00 00"  # saved in national format, 01 prefix
         assert response.data["user"]["photo"] is None
 
     def test_field_role_is_returned_for_field_staff(self):

@@ -39,7 +39,7 @@ Code: [`grm/notifications.py`](../src/grm/notifications.py) — `send_issue_noti
 - **SMS**: short text, tracking code first so it is never lost, followed by the resolution / reason when relevant. Long texts are sent as a multi-part SMS (capped at 1600 characters, the Twilio limit) instead of being cut at 160 characters.
 - **Email**: the full message ("Cher citoyen, …").
 - **Language**: Django translations (`locale/fr`). French SMS texts deliberately **avoid accents**: an SMS containing accents is encoded in UCS-2, i.e. 70 characters per part instead of 160, which doubles the cost. Keep this rule when editing the translations.
-- **Phone numbers** are normalised to the international format with `COUNTRY_CALLING_CODE` (`229`, `+229` and `00229` are all accepted): `01 97 00 00 00` → `+2290197000000`.
+- **Phone numbers** are normalised to the international format with `COUNTRY_CALLING_CODE` (`229`, `+229` and `00229` are all accepted): `01 97 00 00 00` → `+2290197000000`. The former 8-digit numbers get the `01` prefix of the 2024 numbering (`PHONE_LEGACY_PREFIX`), and when a field holds several numbers the first one is used. The accounts store their number in the national format (`01 97 00 00 00`); `fix_phone_numbers` corrects the accounts saved before (see `DEPLOY.md`).
 - **WhatsApp**: contacts who chose WhatsApp currently receive an **SMS** (see [§7](#7-whatsapp)).
 
 ---

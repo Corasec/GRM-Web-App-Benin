@@ -277,6 +277,8 @@ TWILIO_AUTH_TOKEN = env("TWILIO_AUTH_TOKEN", default="")
 TWILIO_FROM_NUMBER = env("TWILIO_FROM_NUMBER", default="")
 
 COUNTRY_CALLING_CODE = env("COUNTRY_CALLING_CODE", default="229")
+# Benin numbering of November 2024: the former 8-digit numbers take this prefix ("" to disable).
+PHONE_LEGACY_PREFIX = env("PHONE_LEGACY_PREFIX", default="01")
 
 # Mail
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"

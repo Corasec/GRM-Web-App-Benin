@@ -1,3 +1,4 @@
+import re
 import string
 from datetime import datetime
 from operator import itemgetter
@@ -53,27 +54,72 @@ def get_issue_select_options_choices(model_class, parent_id=None, empty_choice=T
     return get_choices_select2(query_result, empty_choice)
 
 
-def normalize_phone_number(phone_number, country_calling_code=None):
-    """
-    Return ``phone_number`` in international format (``+<country code><number>``).
+# Several numbers in one field ("97 00 00 00 / 66 00 00 00"): the first one is kept.
+_PHONE_SEPARATORS = re.compile(r"\s*(?:/|,|;|\n|\bou\b|\bet\b)\s*", re.IGNORECASE)
 
-    Accepted inputs (Benin examples): ``+229 01 97 00 00 00``, ``00229 0197000000``,
-    ``2290197000000`` and the national format ``01 97 00 00 00``, which gets the country code
-    from ``settings.COUNTRY_CALLING_CODE`` (``229``, ``+229`` or ``00229``).
+
+def _country_code(country_calling_code=None):
+    code = "".join(ch for ch in str(country_calling_code or settings.COUNTRY_CALLING_CODE or "") if ch.isdigit())
+    return code[2:] if code.startswith("00") else code
+
+
+def clean_phone_number(phone_number, country_calling_code=None):
+    """
+    Phone number as stored on an account: one number, national format grouped by two digits.
+
+    - several numbers in the field: the first one is kept;
+    - Benin numbering of November 2024: the former 8-digit numbers get the ``01`` prefix
+      (``PHONE_LEGACY_PREFIX``), with or without the country code: ``97 00 00 00`` ->
+      ``01 97 00 00 00``;
+    - a foreign number keeps its international format (``+33 6...`` -> ``+336...``);
+    - anything else is returned unchanged (stripped), to be checked by hand.
     Returns ``""`` when there is no digit.
     """
-    raw = (phone_number or "").strip()
+    raw = str(phone_number or "").strip()  # an Excel cell may hold a number
+    if not any(ch.isdigit() for ch in raw):
+        return ""
+    code = _country_code(country_calling_code)
+    prefix = getattr(settings, "PHONE_LEGACY_PREFIX", "")
+    national_length = 8 + len(prefix)
+    # More digits than one full number (country code included): several numbers, keep the first.
+    if sum(ch.isdigit() for ch in raw) > len(code) + national_length + 2:
+        parts = [part for part in _PHONE_SEPARATORS.split(raw) if sum(ch.isdigit() for ch in part) >= 8]
+        raw = parts[0].strip() if parts else raw
     digits = "".join(ch for ch in raw if ch.isdigit())
+    international = raw.startswith("+") or digits.startswith("00")
+    if digits.startswith("00"):
+        digits = digits[2:]
+
+    if code and digits.startswith(code) and len(digits) - len(code) in (8, national_length):
+        digits = digits[len(code):]
+    elif international:
+        return f"+{digits}"
+
+    if prefix and len(digits) == 8:
+        digits = prefix + digits
+    if len(digits) == national_length and (not prefix or digits.startswith(prefix)):
+        return " ".join(digits[i:i + 2] for i in range(0, len(digits), 2))
+    return raw
+
+
+def normalize_phone_number(phone_number, country_calling_code=None):
+    """
+    Return ``phone_number`` in international format (``+<country code><number>``), for sending.
+
+    Accepted inputs (Benin examples): ``+229 01 97 00 00 00``, ``00229 0197000000``,
+    ``2290197000000``, the national format ``01 97 00 00 00`` and the former 8-digit numbers
+    (``97 00 00 00``, given the ``01`` prefix). With several numbers, the first one is used.
+    The country code comes from ``settings.COUNTRY_CALLING_CODE`` (``229``, ``+229`` or ``00229``).
+    Returns ``""`` when there is no digit.
+    """
+    cleaned = clean_phone_number(phone_number, country_calling_code)
+    digits = "".join(ch for ch in cleaned if ch.isdigit())
     if not digits:
         return ""
-
-    if raw.startswith("+"):
+    if cleaned.startswith("+"):
         return f"+{digits}"
-    if digits.startswith("00"):
-        return f"+{digits[2:]}"
 
-    code = "".join(ch for ch in str(country_calling_code or settings.COUNTRY_CALLING_CODE or "") if ch.isdigit())
-    code = code[2:] if code.startswith("00") else code
+    code = _country_code(country_calling_code)
     if not code:
         return f"+{digits}"
     # Already prefixed with the country code (longer than a national number)
