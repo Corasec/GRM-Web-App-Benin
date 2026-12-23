@@ -54,7 +54,7 @@ class ExcelExportTest(DashboardTestCase):
         )
         self.sensitive = self.issue(category=self.gbv, internal_code="ATA-2", description="SECRET-GBV-CONTENT")
         self.closed = self.issue(
-            category=self.water, internal_code="ATA-3", status=self.resolved, rating=4, created_days_ago=10,
+            category=self.water, internal_code="ATA-3", status=self.resolved, created_days_ago=10,
             resolved_after_days=4,
         )
 
@@ -160,25 +160,21 @@ class ExcelExportTest(DashboardTestCase):
     def test_statistics_workbook(self):
         young = CitizenAgeGroupFactory(name="18-35")
         self.issue(citizen=CitizenFactory(gender=MALE_CHOICE, age_group=young), contact_medium=ANONYMOUS_CHOICE)
-        self.issue(status=self.resolved, rating=5, created_days_ago=3, resolved_after_days=1)
-        self.issue(status=self.resolved, rating=0, created_days_ago=3, resolved_after_days=1)
 
         workbook = self.workbook(self.download("dashboard:diagnostics:export_statistics", self.supervisor))
 
         names = workbook.sheetnames
         for sheet in ("Key figures", "Trend", "By category", "Deadlines per commune", "Complainants",
-                      "Satisfaction", "Mobile app", "Parameters"):
+                      "Mobile app", "Parameters"):
             assert sheet in names
         key_figures = dict(self.rows(workbook["Key figures"])[1:])
-        assert key_figures["Issues received"] == 6
+        assert key_figures["Issues received"] == 4
+        assert "Satisfaction" not in names
         complainants = {(row[0], row[1]): row[2] for row in self.rows(workbook["Complainants"])[1:]}
-        assert complainants[("Complainant gender", "Female")] == 5 and complainants[("Complainant gender", "Male")] == 1
+        assert complainants[("Complainant gender", "Female")] == 3 and complainants[("Complainant gender", "Male")] == 1
         assert complainants[("Age group", "18-35")] == 1
         assert complainants[("Follow-up chosen", "Remain anonymous")] == 1
-        assert complainants[("Follow-up chosen", "Receive updates from facilitator")] == 5
-        satisfaction = {row[0]: row[1] for row in self.rows(workbook["Satisfaction"])[1:]}
-        assert satisfaction["5 / 5"] == 1 and satisfaction["4 / 5"] == 1 and satisfaction["Not rated"] == 1
-        assert satisfaction["Average rating"] == 4.5
+        assert complainants[("Follow-up chosen", "Receive updates from facilitator")] == 3
         assert "SECRET-NAME" not in self.all_text(workbook)
         assert DataExport.objects.get().kind == DataExport.STATISTICS
 
