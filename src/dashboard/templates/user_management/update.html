@@ -60,11 +60,7 @@
 									{% bootstrap_field form.department %}
 								</div>
 							</div>
-							<div class="row">
-								<div class="col-md-12">
-									{% bootstrap_field form.is_department_head form_group_class="form-check" show_label=True %}
-								</div>
-							</div>
+							{{ form.is_department_head }}
 						{% endif %}
 
 						<!-- Facilitator Fields -->

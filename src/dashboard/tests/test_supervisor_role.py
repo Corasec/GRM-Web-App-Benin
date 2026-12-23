@@ -170,7 +170,7 @@ class SupervisorRoleTest(DashboardTestCase):
             user=self.manager,
         )
         listing = self.get(
-            reverse("dashboard:user_management:list"), {"user_type": "supervisor"}, ajax=True, user=self.manager
+            reverse("dashboard:user_management:list_data"), {"user_type": "supervisor"}, ajax=True, user=self.manager
         )
 
         assert response.json()["success"] is True

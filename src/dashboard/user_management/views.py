@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Q
-from django.http import Http404, HttpResponseRedirect, JsonResponse
+from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.templatetags.static import static
 from django.urls import reverse, reverse_lazy
@@ -11,7 +11,7 @@ from django.views import generic
 
 from authentication.importer import AccountsImportError, import_accounts
 from authentication.activity import ACTIVE_DAYS, INACTIVE_DAYS, days_since
-from authentication.models import User
+from authentication.models import Facilitator, User
 from authentication.utils import get_validation_code
 from dashboard.constants import (
     COLOR_PRIMARY,
@@ -42,6 +42,7 @@ from dashboard.user_management.constants import (
     USER_CREATED_SUCCESS_MESSAGE,
     USER_UPDATED_SUCCESS_MESSAGE,
 )
+from dashboard.user_management import listing
 from dashboard.user_management.forms import (
     AccountsImportForm,
     CaseManagerCreationForm,
@@ -53,6 +54,8 @@ from dashboard.user_management.forms import (
     UserProfileForm,
     UserUpdateForm,
 )
+from issues.confidentiality import client_ip
+from issues.models import DataExport, IssueDepartment
 
 
 class UserManagementTemplateView(PageMixin, UserManagementPermissionMixin, generic.TemplateView):
@@ -83,62 +86,84 @@ class UserManagementTemplateView(PageMixin, UserManagementPermissionMixin, gener
         return context
 
 
-class UserListView(UserManagementAndAJAXMixin, generic.ListView):
-    """AJAX view for user list table filtered by user type. Only accessible by GRM Managers."""
+class UserListView(UserManagementAndAJAXMixin, generic.TemplateView):
+    """
+    Table shell of a tab (columns, filters); the rows come from ``UserListDataView`` page by page.
+    Only accessible by GRM Managers.
+    """
 
     template_name = "user_management/list.html"
-    context_object_name = "users"
-
-    def get_queryset(self):
-        user_type = self.request.GET.get("user_type")
-        queryset = User.objects.select_related(
-            'facilitator__administrative_region',
-            'governmentworker__administrative_region',
-            'governmentworker__department',
-        ).all()
-
-        if user_type == GRM_MANAGER_CHOICE:
-            queryset = queryset.filter(grm_manager=True)
-        elif user_type == CASE_MANAGER_CHOICE:
-            queryset = queryset.filter(governmentworker__isnull=False)
-        elif user_type == FACILITATOR_CHOICE:
-            queryset = queryset.filter(facilitator__isnull=False)
-        elif user_type == SUPERVISOR_CHOICE:
-            queryset = queryset.filter(grm_supervisor=True)
-
-        return queryset
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         user_type = self.request.GET.get("user_type")
-
-        # Annotate users with their type
-        users_with_type = []
-        for user in context['users']:
-            role_info = None
-
-            if user_type == CASE_MANAGER_CHOICE and hasattr(user, 'governmentworker'):
-                dept = user.governmentworker.department
-                role_info = dept.name
-                if dept.head == user:
-                    role_info += f" ({_('Head')})"
-            elif user_type == FACILITATOR_CHOICE and hasattr(user, 'facilitator'):
-                role_info = f"{user.facilitator.get_role_display() or _('Facilitator')} — {_('Covered villages')}: {user.facilitator.villages.count()}"
-
-            users_with_type.append(
-                {
-                    'user': user,
-                    'user_type': user_type,
-                    'role_info': role_info,
-                }
-            )
-
-        context['users_with_type'] = users_with_type
-        context['user_type'] = user_type
-        context['grm_manager'] = GRM_MANAGER_CHOICE
-        # Dashboard-only accounts have no committee or village: no role / location columns.
-        context['show_role_columns'] = user_type not in (GRM_MANAGER_CHOICE, SUPERVISOR_CHOICE)
+        if user_type not in MAP_USER_TYPE:
+            user_type = GRM_MANAGER_CHOICE
+        context["user_type"] = user_type
+        context["columns"] = listing.columns(user_type)
+        context["mobile_account"] = user_type in listing.MOBILE_TYPES
+        context["committees"] = IssueDepartment.objects.order_by("name") if user_type == CASE_MANAGER_CHOICE else []
+        context["facilitator_roles"] = Facilitator.ROLE_CHOICES if user_type == FACILITATOR_CHOICE else []
         return context
+
+
+class UserListMixin:
+    def get_user_type(self):
+        user_type = self.request.GET.get("user_type")
+        return user_type if user_type in MAP_USER_TYPE else GRM_MANAGER_CHOICE
+
+    def get_users(self):
+        user_type = self.get_user_type()
+        qs = listing.filter_users(listing.base_queryset(user_type), self.request.GET, user_type)
+        return user_type, listing.order_users(qs, user_type, self.request.GET)
+
+
+class UserListDataView(UserListMixin, UserManagementAndAJAXMixin, generic.View):
+    """Rows of the user list, page by page (DataTables server-side protocol)."""
+
+    def get(self, request, *args, **kwargs):
+        user_type, qs = self.get_users()
+        try:
+            start = max(int(request.GET.get("start", 0)), 0)
+            length = min(max(int(request.GET.get("length", 25)), 1), 100)
+        except ValueError:
+            start, length = 0, 25
+        total = listing.base_queryset(user_type).count()
+        filtered = qs.count()
+        users = list(qs[start:start + length])
+        return JsonResponse(
+            {
+                "draw": int(request.GET.get("draw") or 0),
+                "recordsTotal": total,
+                "recordsFiltered": filtered,
+                "data": listing.rows_for(users, user_type),
+            }
+        )
+
+
+class UserListExportView(UserListMixin, UserManagementPermissionMixin, generic.View):
+    """Excel file of the filtered list (all pages), without phone numbers nor e-mails; recorded."""
+
+    def get(self, request, *args, **kwargs):
+        user_type, qs = self.get_users()
+        rows = listing.rows_for(qs, user_type)
+        title = str(MAP_USER_TYPE[user_type])
+        content = listing.export_workbook(rows, user_type, title)
+        filters = {
+            key: value
+            for key, value in request.GET.items()
+            if key in ("user_type", "activity", "status", "region", "version", "committee", "role", "q") and value
+        }
+        request.user.update_last_activity()
+        DataExport.objects.create(
+            user=request.user, kind=DataExport.USERS, filters=filters, rows=len(rows), ip_address=client_ip(request)
+        )
+        response = HttpResponse(
+            content, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+        stamp = timezone.localtime().strftime("%Y%m%d-%H%M")
+        response["Content-Disposition"] = f'attachment; filename="utilisateurs-{user_type}-{stamp}.xlsx"'
+        return response
 
 
 class CreateUserView(UserManagementAndAJAXMixin, generic.View):
