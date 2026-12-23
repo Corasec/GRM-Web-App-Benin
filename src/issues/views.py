@@ -2225,7 +2225,7 @@ class IssueAttachmentCreateAPIView(CreateAPIView):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         instance = self.perform_create(serializer)
-        data = IssueAttachmentSerializer(instance).data
+        data = IssueAttachmentSerializer(instance, context={"request": request}).data
         headers = self.get_success_headers(data)
         return Response(
             {'message': ATTACHMENT_CREATE_SUCCESS_MESSAGE, 'data': data},

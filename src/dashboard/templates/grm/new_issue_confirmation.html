@@ -170,7 +170,7 @@
 										{% for attachment in obj.attachments.all %}
 											<div class="row mb-2">
 												<div class="col-md-12">
-													<a href="{{ attachment.file.url }}" target="_blank">
+													<a href="{% url 'dashboard:grm:issue_attachment_file' obj.id attachment.id %}" target="_blank">
 														<i class="fas fa-paperclip mr-2"></i>
 														{{ attachment.filename }}
 													</a>

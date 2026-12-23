@@ -44,6 +44,7 @@ from grm.constants import (
 )
 from grm.notifications import send_issue_notification
 from grm.utils import get_issue_select_options_choices
+from issues.attachment_access import serve_attachment
 from issues.confidentiality import (
     can_reveal_in_dashboard,
     get_citizen_name,
@@ -256,6 +257,23 @@ class IssueAttachmentListView(IssueMixin, LoginRequiredAndAJAXRequestMixin, gene
         if column:
             self.template_name = "grm/issue_attachments_column1.html"
         return super().dispatch(request, *args, **kwargs)
+
+
+class IssueAttachmentFileView(LoginRequiredMixin, IssueMixin, generic.View):
+    """
+    File of an attachment on the dashboard: same access as the issue; refused while the content
+    of a sensitive issue is masked.
+    """
+
+    def get(self, request, *args, **kwargs):
+        attachment = IssueAttachment.objects.filter(
+            issue=self.obj, pk=kwargs["attachment"], deleted_date__isnull=True
+        ).first()
+        if attachment is None:
+            raise Http404
+        if is_content_hidden(request, self.obj):
+            raise PermissionDenied
+        return serve_attachment(attachment)
 
 
 class IssueFormMixin(IssueMixin, generic.FormView):
