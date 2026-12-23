@@ -1138,3 +1138,30 @@ class SensitiveDataAccess(models.Model):
     def __str__(self):
         return f"{self.user} - {self.issue.internal_code or self.issue.tracking_code} - {self.kind}"
 
+
+
+class DataExport(models.Model):
+    """Each Excel export of the dashboard (who, when, which filters, how many rows). Administrator only."""
+
+    ISSUES = "issues"
+    STATISTICS = "statistics"
+    KIND_CHOICES = (
+        (ISSUES, _("Issue list")),
+        (STATISTICS, _("Statistics")),
+    )
+
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="data_exports", verbose_name=_("user"))
+    kind = models.SlugField(max_length=20, choices=KIND_CHOICES, verbose_name=_("export"))
+    filters = models.JSONField(default=dict, blank=True, verbose_name=_("filters"))
+    rows = models.PositiveIntegerField(default=0, verbose_name=_("rows"))
+    with_summaries = models.BooleanField(default=False, verbose_name=_("summaries included"))
+    exported_at = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name=_("date"))
+    ip_address = models.GenericIPAddressField(null=True, blank=True, verbose_name=_("IP address"))
+
+    class Meta:
+        verbose_name = _("Data export")
+        verbose_name_plural = _("Data exports")
+        ordering = ["-exported_at"]
+
+    def __str__(self):
+        return f"{self.user} - {self.kind} - {self.exported_at:%Y-%m-%d %H:%M}"

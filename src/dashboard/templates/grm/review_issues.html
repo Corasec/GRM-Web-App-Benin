@@ -49,6 +49,18 @@
 					<div class="d-flex justify-content-between align-items-center mb-2">
 						<div class="text-bold" id="result-count"></div>
 						<div class="form-inline">
+							{% if can_export %}
+								{% if can_export_summaries %}
+									<div class="custom-control custom-checkbox mr-2"
+										 title="{% translate 'Never for sensitive issues' %}">
+										<input type="checkbox" class="custom-control-input" id="export-summaries">
+										<label class="custom-control-label font-weight-normal" for="export-summaries">{% translate "Include the summaries" %}</label>
+									</div>
+								{% endif %}
+								<a class="btn btn-sm btn-outline-primary mr-3" id="export-issues" href="#">
+									<i class="fas fa-file-excel mr-1"></i>{% translate "Export (Excel)" %}
+								</a>
+							{% endif %}
 							<label for="page-size" class="mr-2 font-weight-normal">{% translate "Rows per page" %}</label>
 							<select id="page-size" class="form-control form-control-sm">
 								<option value="10">10</option>
@@ -232,6 +244,16 @@
         }
 
         // --- events ----------------------------------------------------------------------------
+        $('#export-issues').on('click', function (e) {
+            // Same filters and sort as the list on screen (the whole list, not only this page).
+            e.preventDefault();
+            let params = collectParams();
+            delete params.page;
+            delete params.page_size;
+            if ($('#export-summaries').is(':checked')) params.summaries = '1';
+            window.location.href = "{% url 'dashboard:grm:export_issues' %}" + '?' + $.param(params);
+        });
+
         $('#pagination').on('click', 'a[data-page]', function (e) {
             e.preventDefault();
             state.page = parseInt($(this).data('page'), 10);

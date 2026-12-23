@@ -3747,3 +3747,159 @@ msgstr "Inconnue (jamais synchronisé)"
 
 msgid "No data"
 msgstr "Aucune donnée"
+
+msgid "%(score)s / 5"
+msgstr "%(score)s / 5"
+
+msgid "Age group"
+msgstr "Tranche d'âge"
+
+msgid "Age in progress"
+msgstr "Ancienneté en cours"
+
+msgid "Appeal"
+msgstr "Recours"
+
+msgid "Average rating"
+msgstr "Note moyenne"
+
+msgid "Average resolution time (days)"
+msgstr "Délai moyen de résolution (jours)"
+
+msgid "Closed on"
+msgstr "Clôturée le"
+
+msgid "Closed on time (%)"
+msgstr "Clôturées dans les délais (%)"
+
+msgid "Complainant name, contact, gender and age, access code, comments and attachments are never exported. Sensitive issues only show their generic information."
+msgstr "Le nom, le contact, le genre et l'âge du plaignant, le code d'accès, les commentaires et les pièces jointes ne sont jamais exportés. Les plaintes sensibles n'apparaissent qu'avec leurs informations génériques."
+
+msgid "Complainants"
+msgstr "Plaignants"
+
+msgid "Criterion"
+msgstr "Critère"
+
+msgid "Data export"
+msgstr "Export de données"
+
+msgid "Data exports"
+msgstr "Exports de données"
+
+msgid "Days open"
+msgstr "Jours ouverts"
+
+msgid "Deadlines per commune"
+msgstr "Délais par commune"
+
+msgid "Deadlines per level"
+msgstr "Délais par niveau"
+
+msgid "Escalated"
+msgstr "Escaladée"
+
+msgid "Excluded data"
+msgstr "Données exclues"
+
+msgid "Export (Excel)"
+msgstr "Exporter (Excel)"
+
+msgid "Export the statistics (Excel)"
+msgstr "Exporter les statistiques (Excel)"
+
+msgid "Exported by"
+msgstr "Exporté par"
+
+msgid "Exported on"
+msgstr "Exporté le"
+
+msgid "Filters"
+msgstr "Filtres"
+
+msgid "Follow-up chosen"
+msgstr "Suivi choisi"
+
+msgid "Include the summaries"
+msgstr "Inclure les résumés"
+
+msgid "Indicator"
+msgstr "Indicateur"
+
+msgid "Issue list"
+msgstr "Liste des plaintes"
+
+msgid "Key figures"
+msgstr "Chiffres clés"
+
+msgid "Month"
+msgstr "Mois"
+
+msgid "Never for sensitive issues"
+msgstr "Jamais pour les plaintes sensibles"
+
+msgid "None (all the issues the account may see)"
+msgstr "Aucun (toutes les plaintes visibles par le compte)"
+
+msgid "Not rated"
+msgstr "Non notées"
+
+msgid "Parameters"
+msgstr "Paramètres"
+
+msgid "Period"
+msgstr "Période"
+
+msgid "Rating (resolved issues)"
+msgstr "Note (plaintes résolues)"
+
+msgid "Received on"
+msgstr "Reçue le"
+
+msgid "Resolution rate (%)"
+msgstr "Taux de résolution (%)"
+
+msgid "Rows"
+msgstr "Lignes"
+
+msgid "Satisfaction"
+msgstr "Satisfaction"
+
+msgid "See the dates below"
+msgstr "Voir les dates ci-dessous"
+
+msgid "Share (%)"
+msgstr "Part (%)"
+
+msgid "Statistics"
+msgstr "Statistiques"
+
+msgid "Summaries included"
+msgstr "Résumés inclus"
+
+msgid "Trend"
+msgstr "Évolution"
+
+msgid "Value"
+msgstr "Valeur"
+
+msgid "Week"
+msgstr "Semaine"
+
+msgid "export"
+msgstr "export"
+
+msgid "filters"
+msgstr "filtres"
+
+msgid "rows"
+msgstr "lignes"
+
+msgid "summaries included"
+msgstr "résumés inclus"
+
+msgid "Number of issues"
+msgstr "Nombre de plaintes"
+
+msgid "Complainant gender"
+msgstr "Genre"

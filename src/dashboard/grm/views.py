@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
 from django.core.paginator import Paginator
-from django.http import Http404, HttpResponseRedirect, JsonResponse
+from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse, reverse_lazy
 from django.utils.translation import gettext_lazy as _
@@ -26,7 +26,9 @@ from dashboard.grm.forms import (
     NewIssuePersonForm,
     IssueListFilterForm,
 )
-from dashboard.grm.issue_queries import filter_issues, int_param
+from dashboard.exports import XLSX_CONTENT_TYPE, can_export, can_export_summaries, export_issues
+from dashboard.exports import filename as export_filename
+from dashboard.grm.issue_queries import filter_issues, int_param, order_issues
 from dashboard.grm.permissions import (
     is_read_only,
     reporter_can_access_issue,
@@ -571,6 +573,12 @@ class ReviewIssuesFormView(PageMixin, LoginRequiredMixin, generic.FormView):
     title = _("Review Issues")
     active_level1 = "review_issues"
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["can_export"] = can_export(self.request.user)
+        context["can_export_summaries"] = can_export_summaries(self.request.user)
+        return context
+
 
 class IssueListView(LoginRequiredAndAJAXRequestMixin, generic.View):
     template_name = "grm/issue_list.html"
@@ -578,30 +586,13 @@ class IssueListView(LoginRequiredAndAJAXRequestMixin, generic.View):
 
     PAGE_SIZES = (10, 25, 50, 100)
     DEFAULT_PAGE_SIZE = 25
-    # Sort keys accepted from the page (column headers); "-" prefix: descending.
-    SORT_FIELDS = {
-        "intake_date": "intake_date",
-        "code": "internal_code",
-        "assignee": "assignee__first_name",
-        "days_open": "created_date",
-        "category": "category__name",
-        "type": "issue_type__name",
-        "status": "status__name",
-    }
-    DEFAULT_SORT = "-intake_date"
 
     def get(self, request, *args, **kwargs):
         params = request.GET
         qs = filter_issues(request.user, params)
 
-        sort = params.get("sort") or self.DEFAULT_SORT
-        key = sort.lstrip("-")
-        if key not in self.SORT_FIELDS:
-            sort, key = self.DEFAULT_SORT, self.DEFAULT_SORT.lstrip("-")
-        descending = sort.startswith("-")
-        field = self.SORT_FIELDS[key]
-        order = f"-{field}" if descending else field
-        qs = qs.order_by(order, "-id" if descending else "id").select_related(
+        qs, sort = order_issues(qs, params.get("sort"))
+        qs = qs.select_related(
             "category",
             "issue_type",
             "status",
@@ -627,6 +618,18 @@ class IssueListView(LoginRequiredAndAJAXRequestMixin, generic.View):
                 "sort": sort,
             }
         )
+
+
+class ExportIssuesView(LoginRequiredMixin, generic.View):
+    """Excel export of the filtered issue list (see dashboard/exports.py for what it contains)."""
+
+    def get(self, request, *args, **kwargs):
+        if not can_export(request.user):
+            raise PermissionDenied
+        content, _rows = export_issues(request, request.GET, with_summaries=bool(request.GET.get("summaries")))
+        response = HttpResponse(content, content_type=XLSX_CONTENT_TYPE)
+        response["Content-Disposition"] = f'attachment; filename="{export_filename("plaintes")}"'
+        return response
 
 
 class IssueCommentsContextMixin:

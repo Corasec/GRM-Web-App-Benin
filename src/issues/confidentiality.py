@@ -99,9 +99,12 @@ def is_content_hidden(request, issue):
     return bool(issue.is_sensitive) and not has_content_reveal(request, issue)
 
 
+def client_ip(request):
+    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
+    return (forwarded.split(",")[0].strip() if forwarded else request.META.get("REMOTE_ADDR")) or None
+
+
 def log_sensitive_access(request, issue, kind):
     from issues.models import SensitiveDataAccess
 
-    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
-    ip = (forwarded.split(",")[0].strip() if forwarded else request.META.get("REMOTE_ADDR")) or None
-    return SensitiveDataAccess.objects.create(user=request.user, issue=issue, kind=kind, ip_address=ip)
+    return SensitiveDataAccess.objects.create(user=request.user, issue=issue, kind=kind, ip_address=client_ip(request))
