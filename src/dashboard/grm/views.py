@@ -44,7 +44,15 @@ from grm.constants import (
 )
 from grm.notifications import send_issue_notification
 from grm.utils import get_issue_select_options_choices
-from issues.confidentiality import can_reveal_in_dashboard, get_citizen_name, get_contact_information
+from issues.confidentiality import (
+    can_reveal_in_dashboard,
+    get_citizen_name,
+    get_contact_information,
+    grant_content_reveal,
+    is_content_hidden,
+    log_sensitive_access,
+    REVEAL_MINUTES,
+)
 from issues.escalation import can_be_escalated, de_escalate_issue, escalate_issue
 from issues.models import (
     AdministrativeRegion,
@@ -53,6 +61,7 @@ from issues.models import (
     Issue,
     IssueAttachment,
     IssueStatus,
+    SensitiveDataAccess,
 )
 
 COUCHDB_GRM_DATABASE = settings.COUCHDB_GRM_DATABASE
@@ -143,6 +152,8 @@ class IssueMixin:
         context = super().get_context_data(**kwargs)
         context["obj"] = self.obj
         context["read_only"] = is_read_only(self.request.user)
+        # Sensitive issue not revealed in this session: generic information only.
+        context["content_hidden"] = bool(self.obj) and is_content_hidden(self.request, self.obj)
         context["max_attachments"] = MAX_ATTACHMENTS
         context["choice_contact"] = ALERT_CHOICE
         return context
@@ -708,6 +719,8 @@ class IssueDetailsFormView(
         citizen_type = self.obj.citizen.type if self.obj.citizen else None
         # Handle case where assignee might be None
         context["can_reveal_sensitive_data"] = can_reveal_in_dashboard(user)
+        context["can_reveal_content"] = context["content_hidden"] and can_reveal_in_dashboard(user)
+        context["reveal_minutes"] = REVEAL_MINUTES
         context["confidential"] = (
             self.obj.assignee and self.obj.assignee.id != user.id and citizen_type == CONFIDENTIAL_CHOICE
         )
@@ -1038,6 +1051,7 @@ class GetSensitiveIssueDataView(LoginRequiredAndAJAXRequestMixin, generic.View):
                 "citizen": get_citizen_name(issue) or None,
                 "contact": get_contact_information(issue) or None,
             }
+            log_sensitive_access(request, issue, SensitiveDataAccess.COMPLAINANT)
 
         else:
             msg = _("The password was not correct, we could not proceed with action.")
@@ -1045,6 +1059,29 @@ class GetSensitiveIssueDataView(LoginRequiredAndAJAXRequestMixin, generic.View):
             context["msg"] = render(self.request, "common/messages.html").content.decode("utf-8")
 
         return JsonResponse(context, safe=False)
+
+
+class RevealSensitiveIssueContentView(IssueMixin, LoginRequiredAndAJAXRequestMixin, generic.View):
+    """
+    Reveal the content of a sensitive issue on the dashboard for REVEAL_MINUTES, after the
+    password is re-entered. Superusers and the national committee only; every reveal is logged.
+    """
+
+    def check_permissions(self):
+        super().check_permissions()
+        if not self.obj.is_sensitive or not can_reveal_in_dashboard(self.request.user):
+            raise PermissionDenied
+
+    def post(self, request, *args, **kwargs):
+        if not request.user.check_password(request.POST.get("password", "")):
+            msg = _("The password was not correct, we could not proceed with action.")
+            messages.add_message(request, messages.ERROR, msg, extra_tags="danger")
+            return JsonResponse(
+                {"success": False, "msg": render(request, "common/messages.html").content.decode("utf-8")}
+            )
+        grant_content_reveal(request, self.obj)
+        log_sensitive_access(request, self.obj, SensitiveDataAccess.CONTENT)
+        return JsonResponse({"success": True})
 
 
 class EscalateIssueView(IssueMixin, LoginRequiredAndAJAXRequestMixin, generic.View):

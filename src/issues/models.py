@@ -459,6 +459,11 @@ class IssueCategory(models.Model):
     def __str__(self):
         return self.name
 
+    @property
+    def is_sensitive(self):
+        """Sensitive category (e.g. GBV / SEA / SH, corruption): marked "Sensitive" in the GRM set-up."""
+        return self.confidentiality_level == ANONYMOUS_CHOICE
+
     @classmethod
     def get_choices(cls, empty_choice=True, parent=None):
         choices = cls.objects.all() if not parent else cls.objects.filter(parent=parent)
@@ -848,6 +853,14 @@ class Issue(models.Model):
         return processing_deadline(self)
 
     @property
+    def is_sensitive(self):
+        """
+        Issue of a sensitive category: on the dashboard only its generic information is shown
+        (code, category, type, status, area, committee, dates); its content is revealed on demand.
+        """
+        return bool(self.category_id and self.category.is_sensitive)
+
+    @property
     def is_overdue(self):
         """The committee in charge exceeded its processing time (shown as "overdue" on the dashboard)."""
         from issues.deadlines import is_overdue
@@ -1092,3 +1105,36 @@ class IssueAttachment(models.Model):
 
         mime_type, _ = mimetypes.guess_type(self.file.name)
         return mime_type or 'application/octet-stream'
+
+
+class SensitiveDataAccess(models.Model):
+    """
+    Each time a dashboard account reveals protected data of an issue (content of a sensitive issue,
+    complainant's name and contact) after re-entering its password. Read by the administrator only.
+    """
+
+    CONTENT = "content"
+    COMPLAINANT = "complainant"
+    KIND_CHOICES = (
+        (CONTENT, _("Sensitive issue content")),
+        (COMPLAINANT, _("Complainant name and contact")),
+    )
+
+    user = models.ForeignKey(
+        User, on_delete=models.PROTECT, related_name="sensitive_data_accesses", verbose_name=_("user")
+    )
+    issue = models.ForeignKey(
+        Issue, on_delete=models.CASCADE, related_name="sensitive_data_accesses", verbose_name=_("issue")
+    )
+    kind = models.SlugField(max_length=20, choices=KIND_CHOICES, verbose_name=_("revealed data"))
+    accessed_at = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name=_("date"))
+    ip_address = models.GenericIPAddressField(null=True, blank=True, verbose_name=_("IP address"))
+
+    class Meta:
+        verbose_name = _("Sensitive data access")
+        verbose_name_plural = _("Sensitive data accesses")
+        ordering = ["-accessed_at"]
+
+    def __str__(self):
+        return f"{self.user} - {self.issue.internal_code or self.issue.tracking_code} - {self.kind}"
+

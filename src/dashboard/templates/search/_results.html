@@ -11,7 +11,9 @@
 			<div class="card-body">
 				{% translate "No description" as no_description %}
 				<p class="mt-2">
-					{% if r.fields.description|length > 100 %}
+					{% if r.sensitive %}
+						<em class="text-muted">{% translate 'Confidential content' %}</em>
+					{% elif r.fields.description|length > 100 %}
 						<span class="truncate" title="{% translate "Click to show more" %}"
 							  data-full-text="{{ r.fields.description }}">
                             {{ r.fields.description|slice:":100" }}...

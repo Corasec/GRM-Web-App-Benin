@@ -8,7 +8,8 @@ from issues.models import (
     IssueCategory,
     IssueDepartment,
     IssueDepartmentAdministrativeLevel,
-    CitizenGroup
+    CitizenGroup,
+    SensitiveDataAccess,
 )
 
 
@@ -157,3 +158,31 @@ admin.site.register(Issue)
 admin.site.register(IssueAttachment)
 admin.site.register(CitizenGroup)
 admin.site.register(AdministrativeLevel)
+
+
+@admin.register(SensitiveDataAccess)
+class SensitiveDataAccessAdmin(admin.ModelAdmin):
+    """Log of the reveals of protected issue data: read-only, administrators (superusers) only."""
+
+    list_display = ("accessed_at", "user", "issue", "kind", "ip_address")
+    list_filter = ("kind",)
+    search_fields = ("user__email", "user__first_name", "user__last_name", "issue__internal_code", "issue__tracking_code")
+    date_hierarchy = "accessed_at"
+    list_select_related = ("user", "issue")
+    readonly_fields = ("accessed_at", "user", "issue", "kind", "ip_address")
+
+    def has_module_permission(self, request):
+        return request.user.is_active and request.user.is_superuser
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.is_active and request.user.is_superuser
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
