@@ -1,10 +1,12 @@
 import random
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.postgres.search import SearchQuery, SearchVector
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
+from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import Http404, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
@@ -25,7 +27,7 @@ from dashboard.grm.forms import (
     NewIssueDetailsForm,
     NewIssueLocationForm,
     NewIssuePersonForm,
-    SearchIssueForm,
+    IssueListFilterForm,
 )
 from dashboard.grm.permissions import (
     can_view_all_issues,
@@ -37,6 +39,7 @@ from dashboard.mixins import LoginRequiredAndAJAXRequestMixin, ModalFormMixin, P
 from dashboard.user_management.forms import PasswordConfirmForm
 from grm.constants import (
     ALERT_CHOICE,
+    ANONYMOUS_CHOICE,
     CONFIDENTIAL_CHOICE,
     EMPTY_COMMENT_ERROR_MESSAGE,
     MAX_ATTACHMENTS,
@@ -54,6 +57,7 @@ from issues.confidentiality import (
     log_sensitive_access,
     REVEAL_MINUTES,
 )
+from issues.deadlines import filter_overdue
 from issues.escalation import can_be_escalated, de_escalate_issue, escalate_issue
 from issues.models import (
     AdministrativeRegion,
@@ -567,7 +571,7 @@ class NewIssueConfirmationFormView(NewIssueMixin):
 
 
 class ReviewIssuesFormView(PageMixin, LoginRequiredMixin, generic.FormView):
-    form_class = SearchIssueForm
+    form_class = IssueListFilterForm
     template_name = "grm/review_issues.html"
     title = _("Review Issues")
     active_level1 = "review_issues"
@@ -595,87 +599,119 @@ class IssueListView(LoginRequiredAndAJAXRequestMixin, generic.View):
             )
         return visible
 
-    def get(self, request, *args, **kwargs):
+    PAGE_SIZES = (10, 25, 50, 100)
+    DEFAULT_PAGE_SIZE = 25
+    # Sort keys accepted from the page (column headers); "-" prefix: descending.
+    SORT_FIELDS = {
+        "intake_date": "intake_date",
+        "code": "internal_code",
+        "assignee": "assignee__first_name",
+        "days_open": "created_date",
+        "category": "category__name",
+        "type": "issue_type__name",
+        "status": "status__name",
+    }
+    DEFAULT_SORT = "-intake_date"
 
-        offset = int(self.request.GET.get("offset", 10))
-        cursor_date = self.request.GET.get("cursor_date")
-        cursor_id = self.request.GET.get("cursor_id")
-        direction = request.GET.get("direction", "next")
-        start_date = self.request.GET.get("start_date")
-        end_date = self.request.GET.get("end_date")
-        code = self.request.GET.get("code")
-        assigned_to = self.request.GET.get("assigned_to")
-        category = self.request.GET.get("category")
-        issue_type = self.request.GET.get("type")
-        status = self.request.GET.get("status")
+    @staticmethod
+    def int_param(params, name):
+        try:
+            return int(params.get(name) or "")
+        except ValueError:
+            return None
 
-        and_filters = [{"confirmed": True}]
+    @staticmethod
+    def date_param(params, name):
+        try:
+            return datetime.strptime(params.get(name) or "", "%d/%m/%Y").date()
+        except ValueError:
+            return None
 
+    @staticmethod
+    def text_search_q(text):
+        """
+        Text search of the list: code, area name, and the issue summary (PostgreSQL full-text
+        search, French stemming, plus plain substring). The summary of sensitive issues is never
+        searched, so a search cannot reveal what they contain.
+        """
+        content = Q(search_vector=SearchQuery(text, config="french", search_type="websearch")) | Q(
+            description__icontains=text
+        )
+        return (
+            Q(internal_code__icontains=text)
+            | Q(tracking_code__icontains=text)
+            | Q(administrative_region__name__icontains=text)
+            | (content & ~Q(category__confidentiality_level=ANONYMOUS_CHOICE))
+        )
+
+    def filtered_queryset(self, params):
+        qs = Issue.objects.filter(confirmed=True).filter(self.visible_issues_q(self.request.user))
+
+        start_date = self.date_param(params, "start_date")
         if start_date:
-            start_date = datetime.strptime(start_date, "%d/%m/%Y").strftime("%Y-%m-%dT%H:%M:%S.%fZ")
-            and_filters.append({"intake_date__gte": start_date})
+            qs = qs.filter(intake_date__date__gte=start_date)
+        end_date = self.date_param(params, "end_date")
         if end_date:
-            end_date = (datetime.strptime(end_date, "%d/%m/%Y") + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
-            and_filters.append({"intake_date__lte": end_date})
-        if assigned_to:
-            and_filters.append({"assignee": int(assigned_to)})
-        if category:
-            and_filters.append({"category": int(category)})
-        if issue_type:
-            and_filters.append({"issue_type": int(issue_type)})
-        if status:
-            and_filters.append({"status": int(status)})
+            qs = qs.filter(intake_date__date__lte=end_date)
+        for field, name in (
+            ("assignee_id", "assigned_to"),
+            ("category_id", "category"),
+            ("issue_type_id", "type"),
+            ("status_id", "status"),
+        ):
+            value = self.int_param(params, name)
+            if value is not None:
+                qs = qs.filter(**{field: value})
+        region_id = self.int_param(params, "region")
+        if region_id is not None:
+            region = AdministrativeRegion.objects.filter(id=region_id).first()
+            qs = qs.filter(administrative_region__in=region.get_descendant_ids()) if region else qs.none()
+        text = (params.get("q") or "").strip()[:200]
+        if text:
+            qs = qs.annotate(search_vector=SearchVector("description", config="french")).filter(
+                self.text_search_q(text)
+            )
+        if params.get("overdue"):
+            qs = filter_overdue(qs)
+        return qs
 
-        and_query = Q()
-        for f in and_filters:
-            and_query &= Q(**f)
+    def get(self, request, *args, **kwargs):
+        params = request.GET
+        qs = self.filtered_queryset(params)
 
-        # The code is a filter like the others: it narrows the list, never widens it.
-        if code:
-            and_query &= Q(internal_code__icontains=code) | Q(tracking_code__icontains=code)
+        sort = params.get("sort") or self.DEFAULT_SORT
+        key = sort.lstrip("-")
+        if key not in self.SORT_FIELDS:
+            sort, key = self.DEFAULT_SORT, self.DEFAULT_SORT.lstrip("-")
+        descending = sort.startswith("-")
+        field = self.SORT_FIELDS[key]
+        order = f"-{field}" if descending else field
+        qs = qs.order_by(order, "-id" if descending else "id").select_related(
+            "category",
+            "issue_type",
+            "status",
+            "assignee__governmentworker__department",
+        )
 
-        final_query = and_query & self.visible_issues_q(self.request.user)
+        page_size = self.int_param(params, "page_size")
+        if page_size not in self.PAGE_SIZES:
+            page_size = self.DEFAULT_PAGE_SIZE
+        paginator = Paginator(qs, page_size)
+        page = paginator.get_page(params.get("page"))
 
-        qs = Issue.objects.filter(final_query).order_by('-intake_date', '-id')
-
-        if cursor_date and cursor_id:
-            cursor_date_dt = datetime.fromisoformat(cursor_date)
-            cursor_id = int(cursor_id)
-            if direction == "next":
-                qs = qs.filter(Q(intake_date__lt=cursor_date_dt) | Q(intake_date=cursor_date_dt, id__lt=cursor_id))
-            elif direction == "previous":
-                qs = qs.filter(
-                    Q(intake_date__gt=cursor_date_dt) | Q(intake_date=cursor_date_dt, id__gt=cursor_id)
-                ).order_by("intake_date", "id")
-
-        results = list(qs[: offset + 1])
-        page_results = results[:offset]
-        has_more_forward = False
-        if page_results:
-            remaining_qs = qs.filter(
-                Q(intake_date__lt=page_results[-1].intake_date)
-                | Q(intake_date=page_results[-1].intake_date, id__lt=page_results[-1].id)
-            ).exists()
-            has_more_forward = remaining_qs
-
-        if direction == "previous":
-            page_results = list(reversed(page_results))
-
-        first_issue = page_results[0] if page_results else None
-        last_issue = page_results[-1] if page_results else None
-
-        issues_html = render(request, "grm/issue_list.html", {"issues": page_results}).content.decode("utf-8")
-
-        context = {
-            "html": issues_html,
-            "has_more_forward": has_more_forward,
-            "next_cursor_date": last_issue.intake_date.isoformat() if last_issue else None,
-            "next_cursor_id": last_issue.id if last_issue else None,
-            "prev_cursor_date": first_issue.intake_date.isoformat() if first_issue else None,
-            "prev_cursor_id": first_issue.id if first_issue else None,
-        }
-
-        return JsonResponse(context, safe=False)
+        issues_html = render(request, "grm/issue_list.html", {"issues": page.object_list}).content.decode("utf-8")
+        return JsonResponse(
+            {
+                "html": issues_html,
+                "total": paginator.count,
+                "page": page.number,
+                "num_pages": paginator.num_pages,
+                "page_size": page_size,
+                "start": page.start_index(),
+                "end": page.end_index(),
+                "sort": sort,
+            }
+        )
 
 
 class IssueCommentsContextMixin:

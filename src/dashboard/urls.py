@@ -1,12 +1,14 @@
 from django.conf.urls import include
 from django.urls import path
+from django.views.generic import RedirectView
 
 app_name = "dashboard"
 urlpatterns = [
     path("", include("dashboard.authentication.urls")),
     path("diagnostics/", include("dashboard.diagnostics.urls")),
     path("grm/", include("dashboard.grm.urls")),
-    path("search/", include("dashboard.search.urls")),
+    # Former semantic search page: replaced by the text search of the issue list.
+    path("search/", RedirectView.as_view(pattern_name="dashboard:grm:review_issues", permanent=False)),
     path("user-management/", include("dashboard.user_management.urls")),
     path("performance-diagnostics/", include("dashboard.performance_diagnostics.urls")),
     # path('subprojects/', include('dashboard.subprojects.urls')),

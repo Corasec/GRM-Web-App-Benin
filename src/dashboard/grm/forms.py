@@ -311,6 +311,19 @@ class SearchIssueForm(forms.Form):
         self.fields["administrative_region"].widget.attrs["class"] = "region"
 
 
+class IssueListFilterForm(SearchIssueForm):
+    """Filters of the issue list (values also read from the page URL)."""
+
+    q = forms.CharField(label=_("Search: code, area, summary"))
+    region = forms.ChoiceField(label=_("Area"))
+    overdue = forms.BooleanField(label=_("Overdue only"))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["q"].widget.attrs.update({"placeholder": self.fields["q"].label, "autocomplete": "off"})
+        self.fields["region"].widget.choices = [("", "")]
+
+
 class IssueDetailsForm(forms.Form):
     assignee = forms.ChoiceField(label=_("Assigned to"))
 

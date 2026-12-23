@@ -170,7 +170,7 @@ class IssueListViewTest(DashboardTestCase):
     def test_filter_by_code_partial_match(self):
         manager = UserFactory(grm_manager=True)
         issue = IssueFactory(confirmed=True, tracking_code="ABC123", administrative_region=self.root_region)
-        resp = self.get(f"{self.url}?code=ABC", ajax=True, user=manager)
+        resp = self.get(f"{self.url}?q=ABC", ajax=True, user=manager)
         html = resp.json().get("html", "")
         assert issue.tracking_code in html
 
@@ -183,23 +183,20 @@ class IssueListViewTest(DashboardTestCase):
         assert issue_ok.tracking_code in html
         assert issue_wrong.tracking_code not in html
 
-    def test_pagination_next_and_previous(self):
+    def test_pagination_gives_the_total_and_the_pages(self):
         manager = UserFactory(grm_manager=True)
-        IssueFactory(
-            confirmed=True, intake_date=datetime.now() - timedelta(days=2), administrative_region=self.root_region
-        )
-        issue2 = IssueFactory(
-            confirmed=True, intake_date=datetime.now() - timedelta(days=1), administrative_region=self.root_region
-        )
-        cursor_date = issue2.intake_date.isoformat()
-        resp_next = self.get(
-            f"{self.url}?cursor_date={cursor_date}&cursor_id={issue2.id}&direction=next", ajax=True, user=manager
-        )
-        assert resp_next.status_code == 200
-        resp_prev = self.get(
-            f"{self.url}?cursor_date={cursor_date}&cursor_id={issue2.id}&direction=previous", ajax=True, user=manager
-        )
-        assert resp_prev.status_code == 200
+        for days in range(12):
+            IssueFactory(
+                confirmed=True,
+                intake_date=datetime.now() - timedelta(days=days),
+                administrative_region=self.root_region,
+            )
+
+        first = self.get(f"{self.url}?page_size=10", ajax=True, user=manager).json()
+        second = self.get(f"{self.url}?page_size=10&page=2", ajax=True, user=manager).json()
+
+        assert (first["total"], first["num_pages"], first["page"], first["start"], first["end"]) == (12, 2, 1, 1, 10)
+        assert (second["page"], second["start"], second["end"]) == (2, 11, 12)
 
     def test_code_filter_does_not_widen_a_committee_list(self):
         # Before: the code was OR'ed with "assigned to me", so a committee account typing a code
@@ -209,7 +206,7 @@ class IssueListViewTest(DashboardTestCase):
         own_other = IssueFactory(confirmed=True, assignee=worker, tracking_code="DUNE12-2", administrative_region=self.root_region)
         foreign_match = IssueFactory(confirmed=True, assignee=UserFactory(), tracking_code="LAC99-7", administrative_region=self.root_region)
 
-        html = self.get(f"{self.url}?code=LAC", ajax=True, user=worker).json().get("html", "")
+        html = self.get(f"{self.url}?q=LAC", ajax=True, user=worker).json().get("html", "")
 
         assert own_match.tracking_code in html
         assert own_other.tracking_code not in html
@@ -220,7 +217,7 @@ class IssueListViewTest(DashboardTestCase):
         issue = IssueFactory(confirmed=True, internal_code="ADE14-720-13", tracking_code="x1", administrative_region=self.root_region)
         other = IssueFactory(confirmed=True, internal_code="A24-712-12", tracking_code="x2", administrative_region=self.root_region)
 
-        html = self.get(f"{self.url}?code=ade14", ajax=True, user=manager).json().get("html", "")
+        html = self.get(f"{self.url}?q=ade14", ajax=True, user=manager).json().get("html", "")
 
         assert issue.internal_code in html
         assert other.internal_code not in html

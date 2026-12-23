@@ -1,13 +1,12 @@
 # Conference — Benin GRM demo (presenter script)
 
-Approximate length: **8–12 minutes** (depends on Q&A and network / Pinecone availability).
+Approximate length: **8–12 minutes** (depends on Q&A).
 
 ## Prerequisites
 
 - **PostgreSQL** (or whatever database this project is configured for), environment variables aligned with `src/grm/example.env`.
 - **Django**: dependencies installed (`pip install -r src/requirements.txt` from the repo root, or equivalent).
 - **Migrations**: `cd src && python manage.py migrate`.
-- **Pinecone (recommended for `/search/`)**: `PINECONE_API_KEY` and `PINECONE_INDEX_NAME` in `.env`. Without a key, semantic search shows an informational message and no vector hits.
 - **CouchDB**: if your local stack expects it when starting the app or tests, run it per project docs (dashboard integration tests may connect to it).
 
 ## “Empty” database setup
@@ -25,10 +24,9 @@ python manage.py set_benin_demo
 - Benin administrative tree (departments / communes), statuses, programme departments, **3 issue types**, **7 categories** (each with its own subtype), component, age bands, **citizen groups** for search filters.
 - **Presenter** account (GRM owner / manager, wizard marked complete).
 - **Facilitators** (`facilitator-1@grm-benin.local`, …): active accounts **without** web dashboard login (realistic field-reported grievances).
-- **75 confirmed issues** (see `NUM_DEMO_ISSUES` in `set_benin_demo.py`), each issue’s **category and type** picked with **`random.choice`** among the seven categories (**`random.seed(42)`** at the start of the demo seed so runs are reproducible but counts per category/type are **uneven**, closer to real traffic). French narrative text, **image attachments** (minimal PNG) on many records, linked **citizens** for Pinecone metadata / filters, **status history** on a subset. Assignees are **commune-level case managers** (`GovernmentWorker` on the village-tier department). **Five** issues are seeded **in appeal** (`appeal_status=True` with a reason); **three** others have **escalation** flags for the escalation / de-escalation UI.
+- **75 confirmed issues** (see `NUM_DEMO_ISSUES` in `set_benin_demo.py`), each issue’s **category and type** picked with **`random.choice`** among the seven categories (**`random.seed(42)`** at the start of the demo seed so runs are reproducible but counts per category/type are **uneven**, closer to real traffic). French narrative text, **image attachments** (minimal PNG) on many records, linked **citizens**, **status history** on a subset. Assignees are **commune-level case managers** (`GovernmentWorker` on the village-tier department). **Five** issues are seeded **in appeal** (`appeal_status=True` with a reason); **three** others have **escalation** flags for the escalation / de-escalation UI.
 - **Department heads** on all three programme departments (including the **appeal** department used by `reassign_issues_to_appeal`), plus a **dense worker grid**: commune `d1` workers, duplicate `d1` worker on the first demo commune, department-level `d1` workers for escalate targets, a **`d2` line worker**, and the appeal head as a **`d3` worker** at the country region.
 - Aggregations: `populate_performance_metrics`, `populate_region_performance_metrics`, `populate_status_bottlenecks`.
-- If `PINECONE_API_KEY` is set: automatic `etl_upload_issues_to_pinecone` (error message to stdout on network / API failure).
 
 Quick sanity check (optional, Django shell):
 
@@ -74,19 +72,9 @@ That assigns open appeals to **`d3`’s department head** and clears `appeal_sta
 3. **Escalation**: on issue detail, show **Escalate** / **De-escalate** (enabled when workers exist at parent / child regions).
 4. **Appeal**: mention issues in appeal, then run the **`reassign_issues_to_appeal`** snippet above and refresh to show assignee handoff to the appeal head.
 5. **Performance diagnostics**: `/dashboard/performance-diagnostics/` — metrics and bottlenecks fed by the chained management commands.
-6. **Semantic search**: `/search/` — enter a natural-language query. Demo descriptions are in French, so examples such as *eau potable*, *intrants*, *indemnisation* match seeded text. Try a filter (region, type, age group, citizen group) when Pinecone is populated.
-7. **First Pinecone query**: mention that the **first** query can be slower (index / network warm-up).
-
-## If Pinecone is unavailable
-
-- `/search/` shows that the key is missing or the service failed.
-- **Plan B**: walk through **issue list**, **attachments**, and **diagnostics**; say NLP search will be shown from a screenshot or an environment with a valid key.
+6. **Text search**: in the issue list, type words such as *eau potable*, *intrants*, *indemnisation* (demo descriptions are in French) and combine them with the filters (zone, category, status, overdue).
 
 ## Tweaking (without changing the product plan)
 
 - Facilitator count, issue count (default **75**), attachments, case manager password: module-level constants in `set_benin_demo.py` (`NUM_FACILITATORS`, `NUM_DEMO_ISSUES`, `ATTACHMENT_PROBABILITY`, `MIN_ATTACHMENTS_PER_ISSUE`, `FACILITATOR_PASSWORD`, `CASE_MANAGER_PASSWORD`). Per-issue category/type uses **seeded random** choice among the seven categories; changing category/type counts requires editing `_create_reference_data` in the same file.
-- To skip issues, metrics, and upload entirely: set `NUM_DEMO_ISSUES = 0`.
-
-## After the conference
-
-- If you added issues outside this command, refresh Pinecone manually: `python manage.py etl_upload_issues_to_pinecone`.
+- To skip issues and metrics entirely: set `NUM_DEMO_ISSUES = 0`.

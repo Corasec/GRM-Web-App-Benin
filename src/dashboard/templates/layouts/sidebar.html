@@ -47,13 +47,6 @@
 						<p>{% translate "Review Issues" %}</p>
 					</a>
 				</li>
-				<li class="nav-item">
-					<a href="{% url 'dashboard:search:semantic_search' %}"
-					   class="nav-link {% if active_level1 == 'search_issues' %}active{% endif %}">
-						<i class="nav-icon fa fa-search"></i>
-						<p>{% translate "Search Issues" %}</p>
-					</a>
-				</li>
 				{% if user.grm_manager or user.governmentworker %}
 				<li class="nav-item">
 					<a href='#' id='enter-issue'

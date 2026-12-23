@@ -4,61 +4,80 @@
 	<div class="row">
 		<div class="col-md-12">
 			<div class="card">
-				<div class="card-header">
-					<h3 class="card-title">
-						{% translate 'Search Results' %}
-					</h3>
-				</div>
 				<div class="card-body">
-					<label class="label-align">{% translate 'Filter by' %}</label>
 					<div class="row issues-filter">
-						<div class="col-md-6">
-							{% bootstrap_field form.code show_label=False %}
+						<div class="col-md-12">
+							{% bootstrap_field form.q show_label=False %}
+						</div>
+						<div class="col-md-4">
+							{% bootstrap_field form.region show_label=False %}
+						</div>
+						<div class="col-md-4">
+							{% bootstrap_field form.category show_label=False %}
+						</div>
+						<div class="col-md-4">
+							{% bootstrap_field form.type show_label=False %}
+						</div>
+						<div class="col-md-4">
+							{% bootstrap_field form.status show_label=False %}
+						</div>
+						<div class="col-md-4">
 							{% if not user.governmentworker %}
 								{% bootstrap_field form.assigned_to show_label=False %}
 							{% endif %}
-							{% bootstrap_field form.category show_label=False %}
 						</div>
-						<div class="col-md-6">
-							{% bootstrap_field form.type show_label=False %}
-							{% bootstrap_field form.status show_label=False %}
+						<div class="col-md-4 pt-2">
+							<div class="custom-control custom-switch">
+								<input type="checkbox" class="custom-control-input" id="id_overdue" name="overdue">
+								<label class="custom-control-label" for="id_overdue">{{ form.overdue.label }}</label>
+							</div>
 						</div>
-						<div class="col-md-6">
+						<div class="col-md-4">
 							{% bootstrap_field form.start_date show_label=False %}
 						</div>
-						<div class="col-md-6">
+						<div class="col-md-4">
 							{% bootstrap_field form.end_date show_label=False %}
 						</div>
+						<div class="col-md-4 text-right">
+							<a class="btn text-bold text-primary" id="clear_all_filters">
+								{% translate "Clear all filters" %}
+							</a>
+						</div>
 					</div>
-					<a class="btn text-bold text-primary pull-right" id="clear_all_filters">
-						{% translate "Clear all filters" %}
-					</a>
 				</div>
-				<div class="card-body table-responsive">
-					<table id="table" class="table">
-						<thead>
-						<tr>
-							<th>{% translate 'ID Number' %}</th>
-							<th>{% translate 'Access Code' %}</th>
-							<th>{% translate 'Summary' %}</th>
-							<th>{% translate 'Assigned to' %}</th>
-							<th>{% translate 'Days Open' %}</th>
-							<th>{% translate 'Category' %}</th>
-							<th>{% translate 'Type' %}</th>
-							<th>{% translate 'Status' %}</th>
-						</tr>
-						</thead>
-						<tbody id="issue-list"></tbody>
-					</table>
-					<div class="text-right">
-						<a id="previous" class="btn text-primary hidden">
-							<i class="fa fa-chevron-left fs20 align-middle"></i>
-						</a>
-						<div id="current-page" class="d-inline-block fs14 ml-4 mr-4"></div>
-						<a id="next" class="btn text-primary hidden">
-							<i class="fa fa-chevron-right fs20 align-middle"></i>
-						</a>
+				<div class="card-body pt-0">
+					<div class="d-flex justify-content-between align-items-center mb-2">
+						<div class="text-bold" id="result-count"></div>
+						<div class="form-inline">
+							<label for="page-size" class="mr-2 font-weight-normal">{% translate "Rows per page" %}</label>
+							<select id="page-size" class="form-control form-control-sm">
+								<option value="10">10</option>
+								<option value="25" selected>25</option>
+								<option value="50">50</option>
+								<option value="100">100</option>
+							</select>
+						</div>
 					</div>
+					<div class="table-responsive">
+						<table id="table" class="table table-hover">
+							<thead>
+							<tr>
+								<th class="sortable" data-sort="code">{% translate 'ID Number' %}</th>
+								<th>{% translate 'Access Code' %}</th>
+								<th>{% translate 'Summary' %}</th>
+								<th class="sortable" data-sort="assignee">{% translate 'Assigned to' %}</th>
+								<th class="sortable" data-sort="days_open">{% translate 'Days Open' %}</th>
+								<th class="sortable" data-sort="category">{% translate 'Category' %}</th>
+								<th class="sortable" data-sort="type">{% translate 'Type' %}</th>
+								<th class="sortable" data-sort="status">{% translate 'Status' %}</th>
+							</tr>
+							</thead>
+							<tbody id="issue-list"></tbody>
+						</table>
+					</div>
+					<nav class="d-flex justify-content-end" aria-label="{% translate 'Pagination' %}">
+						<ul class="pagination pagination-sm mb-0" id="pagination"></ul>
+					</nav>
 				</div>
 				<div class="overlay" id="spin">
 					<i class="fas fa-2x fa-sync-alt fa-spin"></i>
@@ -68,172 +87,235 @@
 	</div>
 {% endblock %}
 
+{% block extracss %}
+	<style>
+		th.sortable { cursor: pointer; white-space: nowrap; }
+		th.sortable::after { content: "\f0dc"; font-family: "Font Awesome 5 Free"; font-weight: 900; margin-left: .35rem; opacity: .3; }
+		th.sortable.sort-asc::after { content: "\f0de"; opacity: 1; }
+		th.sortable.sort-desc::after { content: "\f0dd"; opacity: 1; }
+	</style>
+{% endblock extracss %}
+
 {% block javascript %}
 	{{ block.super }}
 
 	<script type="text/javascript">
+        // Issue list: server-side pagination, sort and filters; the state is kept in the page URL
+        // so a filtered view can be reloaded, bookmarked or shared.
+        const LIST_URL = "{% url 'dashboard:grm:issue_list' %}";
+        const REGION_URL = "{% url 'dashboard:grm:get_region_choices_for_select2' %}";
+        const TXT_RESULTS = "{{ _('{start}–{end} of {total} issues')|escapejs }}";
+        const TXT_NO_RESULT = "{{ _('No issues found')|escapejs }}";
+        const TXT_PREVIOUS = "{{ _('Previous')|escapejs }}";
+        const TXT_NEXT = "{{ _('Next')|escapejs }}";
+
+        const FILTERS = ['q', 'region', 'category', 'type', 'status', 'assigned_to', 'start_date', 'end_date'];
+        const DEFAULT_SORT = '-intake_date';
+        const DEFAULT_PAGE_SIZE = '25';
+
         let spin = $('#spin');
-        const offset = 10;
-        let previous = $('#previous');
-        let next = $('#next');
-        let page_number = 1;
+        let state = {page: 1, sort: DEFAULT_SORT, page_size: DEFAULT_PAGE_SIZE};
+        let request = null;
 
-        let issues = $('#issue-list');
-        let current_page = $('#current-page');
-        let start_date = $('#id_start_date');
-        let end_date = $('#id_end_date');
-        let code = $('#id_code');
-        let assigned_to = $('#id_assigned_to');
-        let category = $('#id_category');
-        let type = $('#id_type');
-        let status = $('#id_status');
+        function field(name) {
+            return $('#id_' + name);
+        }
 
-        let nextCursorDate = null;
-        let nextCursorId = null;
-        let prevCursorDate = null;
-        let prevCursorId = null;
+        function collectParams() {
+            let params = {};
+            FILTERS.forEach(function (name) {
+                let value = field(name).val();
+                if (value) params[name] = value;
+            });
+            if ($('#id_overdue').is(':checked')) params.overdue = '1';
+            if (state.page > 1) params.page = state.page;
+            if (state.sort !== DEFAULT_SORT) params.sort = state.sort;
+            if (state.page_size !== DEFAULT_PAGE_SIZE) params.page_size = state.page_size;
+            return params;
+        }
 
-        function loadIssues(reset = false, direction = 'next') {
-            spin.show();
+        function updateUrl(params) {
+            let query = $.param(params);
+            history.replaceState(null, '', window.location.pathname + (query ? '?' + query : ''));
+        }
 
-            let data = {
-                offset: offset,
-                start_date: start_date.val(),
-                end_date: end_date.val(),
-                code: code.val(),
-                assigned_to: assigned_to.val(),
-                category: category.val(),
-                type: type.val(),
-                status: status.val(),
-                direction: direction
-            };
+        function renderSortHeaders() {
+            $('th.sortable').removeClass('sort-asc sort-desc');
+            let key = state.sort.replace(/^-/, '');
+            $('th.sortable[data-sort="' + key + '"]').addClass(state.sort.startsWith('-') ? 'sort-desc' : 'sort-asc');
+        }
 
-            if (!reset) {
-                if (direction === 'next' && nextCursorDate && nextCursorId) {
-                    data.cursor_date = nextCursorDate;
-                    data.cursor_id = nextCursorId;
-                }
-                if (direction === 'previous' && prevCursorDate && prevCursorId) {
-                    data.cursor_date = prevCursorDate;
-                    data.cursor_id = prevCursorId;
-                }
-            } else {
-                page_number = 1;
-                nextCursorDate = null;
-                nextCursorId = null;
-                prevCursorDate = null;
-                prevCursorId = null;
+        function pageItem(label, page, disabled, active) {
+            let li = $('<li class="page-item"></li>');
+            if (disabled) li.addClass('disabled');
+            if (active) li.addClass('active');
+            let link = $('<a class="page-link" href="#"></a>').text(label);
+            if (!disabled && !active) link.attr('data-page', page);
+            return li.append(link);
+        }
+
+        function renderPagination(page, numPages) {
+            let ul = $('#pagination').empty();
+            if (numPages <= 1) return;
+            ul.append(pageItem(TXT_PREVIOUS, page - 1, page === 1, false));
+            // First, last, and two pages around the current one; gaps shown as "…".
+            let shown = [];
+            for (let p = 1; p <= numPages; p++) {
+                if (p === 1 || p === numPages || Math.abs(p - page) <= 2) shown.push(p);
             }
+            let previous = 0;
+            shown.forEach(function (p) {
+                if (p - previous > 1) ul.append(pageItem('…', null, true, false));
+                ul.append(pageItem(String(p), p, false, p === page));
+                previous = p;
+            });
+            ul.append(pageItem(TXT_NEXT, page + 1, page === numPages, false));
+        }
 
-            $.ajax({
+        function loadIssues() {
+            let params = collectParams();
+            updateUrl(params);
+            renderSortHeaders();
+            spin.show();
+            if (request) request.abort();
+            request = $.ajax({
                 type: "GET",
-                url: "{% url 'dashboard:grm:issue_list' %}",
-                data: data,
+                url: LIST_URL,
+                data: params,
                 success: function (response) {
                     spin.hide();
-
-                    issues.html(response.html);
-
-                    nextCursorDate = response.next_cursor_date || null;
-                    nextCursorId = response.next_cursor_id || null;
-                    prevCursorDate = response.prev_cursor_date || null;
-                    prevCursorId = response.prev_cursor_id || null;
-
-                    if (reset) {
-                        page_number = 1;
-                    } else {
-                        if (direction === 'next') page_number += 1;
-                        if (direction === 'previous' && page_number > 1) page_number -= 1;
-                    }
-
-                    if (page_number === 1) {
-                        previous.hide();
-                    } else {
-                        previous.show();
-                    }
-
-                    if (response.has_more_forward) {
-                        next.show();
-                    } else {
-                        next.hide();
-                    }
-
-                    current_page.html(page_number);
+                    $('#issue-list').html(response.html);
+                    state.page = response.page;
+                    $('#result-count').text(response.total
+                        ? TXT_RESULTS.replace('{start}', response.start).replace('{end}', response.end)
+                            .replace('{total}', response.total)
+                        : TXT_NO_RESULT);
+                    renderPagination(response.page, response.num_pages);
                 },
                 error: function (data) {
+                    if (data.statusText === 'abort') return;
                     spin.hide();
                     alert(error_server_message + "Error " + data.status);
-                    current_page.html("");
                 }
             });
         }
 
-        next.click(function () {
-            loadIssues(false, 'next');
+        function reloadFromFirstPage() {
+            state.page = 1;
+            loadIssues();
+        }
+
+        // --- restore the state from the URL ----------------------------------------------------
+        function restoreFromUrl() {
+            let params = new URLSearchParams(window.location.search);
+            ['q', 'start_date', 'end_date'].forEach(function (name) {
+                if (params.get(name)) field(name).val(params.get(name));
+            });
+            ['category', 'type', 'status', 'assigned_to'].forEach(function (name) {
+                if (params.get(name)) field(name).val(params.get(name));
+            });
+            $('#id_overdue').prop('checked', !!params.get('overdue'));
+            state.page = parseInt(params.get('page') || '1', 10) || 1;
+            state.sort = params.get('sort') || DEFAULT_SORT;
+            state.page_size = params.get('page_size') || DEFAULT_PAGE_SIZE;
+            $('#page-size').val(state.page_size);
+            let region = params.get('region');
+            if (region) {
+                // The area select loads its options on demand: fetch the label of the chosen one.
+                return $.getJSON(REGION_URL, {id: region}).then(function (data) {
+                    if (data.length) {
+                        field('region').append(new Option(data[0].text, data[0].id, true, true));
+                    }
+                });
+            }
+            return $.Deferred().resolve();
+        }
+
+        // --- events ----------------------------------------------------------------------------
+        $('#pagination').on('click', 'a[data-page]', function (e) {
+            e.preventDefault();
+            state.page = parseInt($(this).data('page'), 10);
+            loadIssues();
         });
-        previous.click(function () {
-            loadIssues(false, 'previous');
+        $('th.sortable').on('click', function () {
+            let key = $(this).data('sort');
+            // Days open is the reverse of the creation date: the first click shows the oldest.
+            let firstDirection = key === 'days_open' ? '' : '-';
+            if (state.sort === firstDirection + key) {
+                state.sort = (firstDirection === '-' ? '' : '-') + key;
+            } else {
+                state.sort = firstDirection + key;
+            }
+            reloadFromFirstPage();
+        });
+        $('#page-size').on('change', function () {
+            state.page_size = $(this).val();
+            reloadFromFirstPage();
+        });
+        field('q').on('keyup', delay(reloadFromFirstPage, 400));
+        $('#id_overdue').on('change', reloadFromFirstPage);
+        $('.issues-filter select').on('change', reloadFromFirstPage);
+
+        $("#clear_all_filters").on("click", function () {
+            $('.issues-filter input[type=text], .issues-filter input:not([type])').val('');
+            $('#id_overdue').prop('checked', false);
+            $('.issues-filter select').val(null).trigger('change.select2');
+            reloadFromFirstPage();
         });
 
-        $(document).ready(function () {
-            loadIssues(true);
-        });
-
+        // --- date pickers ----------------------------------------------------------------------
         let dp1 = '<div class="input-group-prepend" data-target="#{id}" data-toggle="datetimepicker">' +
             '<div class="input-group-text"><i class="fa fa-calendar text-primary"></i></div></div>';
         let dp2 = '<div class="input-group date" id="{id}" data-target-input="nearest"></div>';
-        $('#id_start_date').before(dp1.replace('{id}', 'start_date')).parent().wrapInner(
-            dp2.replace('{id}', 'start_date'));
-        $('#id_end_date').before(dp1.replace('{id}', 'end_date')).parent().wrapInner(
-            dp2.replace('{id}', 'end_date'));
-
-        //Datemask dd/mm/yyyy
+        $('#id_start_date').attr('placeholder', "{{ form.start_date.label|escapejs }}")
+            .before(dp1.replace('{id}', 'start_date')).parent().wrapInner(dp2.replace('{id}', 'start_date'));
+        $('#id_end_date').attr('placeholder', "{{ form.end_date.label|escapejs }}")
+            .before(dp1.replace('{id}', 'end_date')).parent().wrapInner(dp2.replace('{id}', 'end_date'));
         $('.datetimepicker-input').inputmask({alias: "datetime", inputFormat: "dd/mm/yyyy"});
-
         let options = {
             maxDate: moment(),
             useCurrent: false,
             format: "DD/MM/YYYY",
-            widgetPositioning: {
-                vertical: 'bottom',
-            }
+            widgetPositioning: {vertical: 'bottom'}
         };
-
-        function dateChanged(e) {
-            if (e.oldDate !== e.date) {
-                loadIssues();
-            }
-        }
-
         $('#start_date').datetimepicker(options);
-        $('#start_date').on("change.datetimepicker", dateChanged);
         $('#end_date').datetimepicker(options);
-        $('#end_date').on("change.datetimepicker", dateChanged);
-        $('.issues-filter input').on('change keyup', function () {
-            if (!$(this).val()) {
-                loadIssues(true);
-            }
-        });
-        code.on('change keyup', delay(function () {
-            if ($(this).val()) {
-                loadIssues(true);
-            }
-        }, 500));
-        $('.issues-filter select').on('change', function () {
-            loadIssues(true);
-        });
 
-        $("#clear_all_filters").on("click", function () {
-            $('.issues-filter input').val('');
-            $('.issues-filter select').val(null).trigger('change.select2');
-            loadIssues(true);
+        $(document).ready(function () {
+            restoreFromUrl().always(function () {
+                $('.issues-filter select').trigger('change.select2');
+                loadIssues();
+                // Date changes are listened to once the restored values are in place.
+                $('#start_date, #end_date').on("change.datetimepicker", function (e) {
+                    if (e.oldDate !== e.date) reloadFromFirstPage();
+                });
+                $('#id_start_date, #id_end_date').on('change', function () {
+                    if (!$(this).val()) reloadFromFirstPage();
+                });
+            });
         });
-
 	</script>
 {% endblock %}
 
 {% block select2 %}
 	<script type="text/javascript">
+        $("#id_region").select2({
+            ajax: {
+                url: "{% url 'dashboard:grm:get_region_choices_for_select2' %}",
+                dataType: 'json',
+                delay: 250,
+                data: function (params) {
+                    return {q: params.term};
+                },
+                processResults: function (data) {
+                    return {results: data};
+                },
+            },
+            minimumInputLength: 2,
+            placeholder: "{{ form.region.label|escapejs }}",
+            allowClear: true,
+            width: '100%'
+        });
         $("#id_assigned_to").select2({
             placeholder: "{{ _("Assigned to")|escapejs }}",
             allowClear: true,
@@ -254,6 +336,5 @@
             allowClear: true,
             width: '100%'
         });
-
 	</script>
 {% endblock select2 %}
