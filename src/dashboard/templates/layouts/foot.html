@@ -1,4 +1,4 @@
-{% load static %}
+{% load static i18n %}
 
 <!-- jQuery -->
 <script src="{% static 'AdminLTE/plugins/jquery/jquery.min.js' %}"></script>
@@ -26,6 +26,23 @@
 <script src="{% static 'AdminLTE/dist/js/adminlte.js' %}"></script>
 <!-- Select2 -->
 <script src="{% static 'AdminLTE/plugins/select2/js/select2.full.min.js' %}"></script>
+<!-- French for the libraries (dates, select boxes, tables) -->
+{% get_current_language as CURRENT_LANGUAGE %}
+{% if CURRENT_LANGUAGE|slice:":2" == "fr" %}
+	<script src="{% static 'AdminLTE/plugins/moment/locale/fr.js' %}"></script>
+	<script src="{% static 'AdminLTE/plugins/select2/js/i18n/fr.js' %}"></script>
+	<script>
+        moment.locale('fr');
+        $.fn.select2.defaults.set('language', 'fr');
+        if ($.fn.datetimepicker) {
+            // The date pickers read their language when loaded, before this line.
+            $.fn.datetimepicker.Constructor.Default = $.extend({}, $.fn.datetimepicker.Constructor.Default, {locale: 'fr'});
+        }
+        $.extend(true, $.fn.dataTable.defaults, {
+            language: {url: "{% static 'AdminLTE/plugins/datatables/locale/fr.json' %}"}
+        });
+	</script>
+{% endif %}
 <!-- Django Translation -->
 <script src="{% static 'js/setLanguajeDjangoTranslation.js' %}"></script>
 <!-- InputMask -->

@@ -132,7 +132,7 @@ AUTH_PASSWORD_VALIDATORS = [
 LANGUAGE_CODE = env("LANGUAGE_CODE", default="fr")
 LANGUAGE_COOKIE_NAME = "django_language"
 
-TIME_ZONE = env("TIME_ZONE", default="UTC")
+TIME_ZONE = env("TIME_ZONE", default="Africa/Porto-Novo")
 
 USE_I18N = True
 

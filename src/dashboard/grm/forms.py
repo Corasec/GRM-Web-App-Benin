@@ -286,11 +286,11 @@ class SearchIssueForm(forms.Form):
     start_date = forms.DateTimeField(label=_("Start Date"))
     end_date = forms.DateTimeField(label=_("End Date"))
     code = forms.CharField(label=_("ID Number / Access Code"))
-    assigned_to = forms.ChoiceField()
-    category = forms.ChoiceField()
-    type = forms.ChoiceField()
-    status = forms.ChoiceField()
-    administrative_region = forms.ChoiceField()
+    assigned_to = forms.ChoiceField(label=_("Assigned to"))
+    category = forms.ChoiceField(label=_("Category"))
+    type = forms.ChoiceField(label=_("Type"))
+    status = forms.ChoiceField(label=_("Status"))
+    administrative_region = forms.ChoiceField(label=_("Area"))
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

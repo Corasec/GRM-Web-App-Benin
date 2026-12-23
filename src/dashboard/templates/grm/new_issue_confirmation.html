@@ -90,7 +90,7 @@
 									{{ form.intake_date.label_tag }}
 								</div>
 								<div class="col-md-9">
-									{{ obj.intake_date|date:'j - F - Y' }}
+									{{ obj.intake_date|date:"d/m/Y" }}
 								</div>
 							</div>
 							<div class="row mr-2 mb-2">
@@ -98,7 +98,7 @@
 									{{ form.issue_date.label_tag }}
 								</div>
 								<div class="col-md-9">
-									{{ obj.issue_date|date:'j - F - Y' }}
+									{{ obj.issue_date|date:"d/m/Y" }}
 								</div>
 							</div>
 							<div class="row mr-2 mb-2">

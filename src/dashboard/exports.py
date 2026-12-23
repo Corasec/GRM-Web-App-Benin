@@ -199,7 +199,7 @@ def export_issues(request, params, with_summaries=False):
         _("Category"),
         _("Type"),
         _("Status"),
-        _("Department"),
+        _("Administrative department"),
         _("Commune"),
         _("Area"),
         _("Assigned to"),
@@ -384,7 +384,7 @@ def export_statistics(request, params):
     _table(
         workbook,
         _("Deadlines per commune"),
-        [_("Commune"), _("Department"), _("Issues received"), _("Issues in progress"), _("Overdue issues"),
+        [_("Commune"), _("Administrative department"), _("Issues received"), _("Issues in progress"), _("Overdue issues"),
          _("Closed"), _("Closed on time (%)")],
         [
             (row["name"], row["department"], row["total"], row["open"], row["overdue"], row["closed"],
