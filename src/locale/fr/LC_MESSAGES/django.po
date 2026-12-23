@@ -4117,3 +4117,59 @@ msgstr "Département, commune…"
 
 msgid "Any"
 msgstr "Indifférent"
+
+msgid "Enter a number of working days between 1 and 60."
+msgstr "Saisissez un nombre de jours ouvrés entre 1 et 60."
+
+msgid "Performance threshold (days)"
+msgstr "Seuil de performance (jours)"
+
+msgid "Average time in this status above which the follow-up of committees shows a bottleneck. It does not change the deadlines nor the escalation."
+msgstr "Durée moyenne dans ce statut au-delà de laquelle le suivi des comités signale un goulot d'étranglement. Elle ne change ni les échéances ni l'escalade."
+
+msgid "no deadline"
+msgstr "pas de délai"
+
+msgid "Committee processing time"
+msgstr "Délai de traitement du comité"
+
+msgid "Saved. The deadlines of the issues in progress follow the new processing time."
+msgstr "Enregistré. Les échéances des plaintes en cours suivent le nouveau délai."
+
+msgid "Processing time: %(old)s → %(new)s working days (%(overdue)s issue(s) in progress became overdue)"
+msgstr "Délai de traitement : %(old)s → %(new)s jours ouvrés (%(overdue)s plainte(s) en cours passée(s) en retard)"
+
+msgid "Edit status"
+msgstr "Modifier le statut"
+
+msgid "name: %(old)s → %(new)s"
+msgstr "nom : %(old)s → %(new)s"
+
+msgid "threshold: %(old)s → %(new)s days"
+msgstr "seuil : %(old)s → %(new)s jours"
+
+msgid "Working days (Monday to Friday) for this committee to process an issue. When it is exceeded, the issue is escalated automatically to the next committee. A category with its own processing time keeps it."
+msgstr "Jours ouvrés (du lundi au vendredi) dont dispose ce comité pour traiter une plainte. Au-delà, la plainte est escaladée automatiquement au comité suivant. Une catégorie qui a son propre délai le garde."
+
+msgid "Confirm to save, or change the value."
+msgstr "Confirmez pour enregistrer, ou modifiez la valeur."
+
+msgid "Confirm and save"
+msgstr "Confirmer et enregistrer"
+
+msgid "Committees and processing times"
+msgstr "Comités et délais de traitement"
+
+msgid "accounts"
+msgstr "comptes"
+
+msgid "Issue statuses"
+msgstr "Statuts des plaintes"
+
+msgid "threshold"
+msgstr "seuil"
+
+msgid "With this processing time, %(count)s issue in progress becomes overdue now: it will be escalated automatically within a few minutes."
+msgid_plural "With this processing time, %(count)s issues in progress become overdue now: they will be escalated automatically within a few minutes."
+msgstr[0] "Avec ce délai, %(count)s plainte en cours passe en retard dès maintenant : elle sera escaladée automatiquement dans quelques minutes."
+msgstr[1] "Avec ce délai, %(count)s plaintes en cours passent en retard dès maintenant : elles seront escaladées automatiquement dans quelques minutes."

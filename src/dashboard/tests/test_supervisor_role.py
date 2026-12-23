@@ -135,7 +135,6 @@ class SupervisorRoleTest(DashboardTestCase):
     def test_no_access_to_setup_and_user_management(self):
         pages = [
             "dashboard:user_management:home",
-            "dashboard:settings:main",
             "dashboard:grm_configuration:home",
             "dashboard:mobile_app:home",
         ]

@@ -8,6 +8,8 @@ its issues (cascade). Items in use can only be renamed / adjusted.
 """
 
 from django.contrib import messages
+from django.contrib.admin.models import CHANGE, LogEntry
+from django.contrib.contenttypes.models import ContentType
 from django.contrib.auth.mixins import AccessMixin
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Prefetch
@@ -17,9 +19,16 @@ from django.urls import reverse, reverse_lazy
 from django.utils.translation import gettext_lazy as _
 from django.views import generic
 
-from dashboard.grm_configuration.forms import IssueCategoryForm, IssueSubTypeForm, IssueTypeForm
+from dashboard.grm_configuration.forms import (
+    CommitteeDeadlineForm,
+    IssueCategoryForm,
+    IssueStatusUpdateForm,
+    IssueSubTypeForm,
+    IssueTypeForm,
+)
 from dashboard.mixins import PageMixin
-from issues.models import IssueCategory, IssueSubType, IssueType
+from issues.deadlines import committee_deadline_impact
+from issues.models import IssueCategory, IssueDepartment, IssueStatus, IssueSubType, IssueType
 from wizard import constants as wizard_cons
 from wizard.views import SummaryView
 
@@ -57,8 +66,13 @@ class ConfigurationHomeView(PageMixin, GrmOwnerPermissionMixin, generic.Template
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        # The categorisation is shown (and edited) as a tree below
-        categorisation = {str(wizard_cons.ISSUE_TYPES_DISPLAY), str(wizard_cons.CATEGORIES_DISPLAY)}
+        # The categorisation, the committees and the statuses are shown (and edited) in their own cards
+        categorisation = {
+            str(wizard_cons.ISSUE_TYPES_DISPLAY),
+            str(wizard_cons.CATEGORIES_DISPLAY),
+            str(wizard_cons.DEPARTMENTS_DISPLAY),
+            str(wizard_cons.ISSUE_STATUS_DISPLAY),
+        }
         context["summary"] = [s for s in SummaryView()._build_summary() if str(s.get("title")) not in categorisation]
         categories = IssueCategory.objects.select_related(
             "assigned_department__department", "assigned_department__administrative_level"
@@ -74,6 +88,12 @@ class ConfigurationHomeView(PageMixin, GrmOwnerPermissionMixin, generic.Template
             .order_by("name")
         )
         context["has_subtypes"] = IssueSubType.objects.exists()
+        context["committees"] = IssueDepartment.objects.annotate(
+            accounts=Count("governmentworker", distinct=True)
+        ).order_by("processing_days", "name")
+        context["statuses"] = IssueStatus.objects.order_by(
+            "-initial_status", "-open_status", "-final_status", "-rejected_status", "name"
+        )
         return context
 
 
@@ -137,6 +157,73 @@ class IssueCategoryUpdateView(ConfigurationFormMixin, generic.UpdateView):
     model = IssueCategory
     form_class = IssueCategoryForm
     title = _("Edit category")
+
+
+def record_change(user, obj, message):
+    """Trace a configuration change in the history of the Django administration."""
+    LogEntry.objects.create(
+        user=user,
+        content_type=ContentType.objects.get_for_model(obj),
+        object_id=str(obj.pk),
+        object_repr=str(obj)[:200],
+        action_flag=CHANGE,
+        change_message=message,
+    )
+
+
+def _days(value):
+    return str(value) if value else str(_("no deadline"))
+
+
+class CommitteeDeadlineUpdateView(ConfigurationFormMixin, generic.UpdateView):
+    """
+    Processing time of a committee type. Reducing it makes issues in progress overdue at once (they
+    are escalated automatically within minutes): the impact is shown and must be confirmed.
+    """
+
+    model = IssueDepartment
+    form_class = CommitteeDeadlineForm
+    template_name = "grm_configuration/committee_form.html"
+    title = _("Committee processing time")
+    success_message = _("Saved. The deadlines of the issues in progress follow the new processing time.")
+
+    def form_valid(self, form):
+        old_days = IssueDepartment.objects.values_list("processing_days", flat=True).get(pk=self.object.pk)
+        new_days = form.cleaned_data["processing_days"]
+        if old_days == new_days:
+            return HttpResponseRedirect(self.success_url)
+        current = IssueDepartment.objects.get(pk=self.object.pk)
+        impact = committee_deadline_impact(current, new_days)
+        if impact["newly_overdue"] and not self.request.POST.get("confirmed"):
+            return self.render_to_response(self.get_context_data(form=form, impact=impact, new_days=new_days))
+        response = super().form_valid(form)
+        record_change(
+            self.request.user,
+            self.object,
+            _("Processing time: %(old)s → %(new)s working days (%(overdue)s issue(s) in progress became overdue)")
+            % {"old": _days(old_days), "new": _days(new_days), "overdue": impact["newly_overdue"]},
+        )
+        return response
+
+
+class IssueStatusUpdateView(ConfigurationFormMixin, generic.UpdateView):
+    model = IssueStatus
+    form_class = IssueStatusUpdateForm
+    title = _("Edit status")
+
+    def form_valid(self, form):
+        old = IssueStatus.objects.get(pk=self.object.pk)
+        response = super().form_valid(form)
+        changes = []
+        if old.name != self.object.name:
+            changes.append(_("name: %(old)s → %(new)s") % {"old": old.name, "new": self.object.name})
+        if old.threshold_days != self.object.threshold_days:
+            changes.append(
+                _("threshold: %(old)s → %(new)s days") % {"old": old.threshold_days, "new": self.object.threshold_days}
+            )
+        if changes:
+            record_change(self.request.user, self.object, "; ".join(str(c) for c in changes))
+        return response
 
 
 class ConfigurationDeleteView(PageMixin, GrmOwnerPermissionMixin, generic.TemplateView):

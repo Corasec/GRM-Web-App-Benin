@@ -78,6 +78,46 @@
 			</div>
 		</div>
 		<div class="col-lg-4">
+			<div class="card" id="committee-deadlines">
+				<div class="card-header">
+					<h3 class="card-title text-bold">{% translate "Committees and processing times" %}</h3>
+				</div>
+				<div class="card-body p-0">
+					<table class="table table-sm mb-0">
+						<tbody>
+						{% for committee in committees %}
+							<tr>
+								<td>{{ committee.name }} <small class="text-muted">({{ committee.accounts }} {% translate "accounts" %})</small></td>
+								<td class="text-right text-nowrap">
+									{% if committee.processing_days %}{% blocktranslate count days=committee.processing_days %}{{ days }} working day{% plural %}{{ days }} working days{% endblocktranslate %}{% else %}<span class="text-muted">{% translate "no deadline" %}</span>{% endif %}
+									<a href="{% url 'dashboard:grm_configuration:committee_update' committee.pk %}" class="btn btn-xs btn-outline-secondary ml-2" title="{% translate 'Edit' %}"><i class="fas fa-pen"></i></a>
+								</td>
+							</tr>
+						{% endfor %}
+						</tbody>
+					</table>
+				</div>
+			</div>
+			<div class="card" id="issue-statuses">
+				<div class="card-header">
+					<h3 class="card-title text-bold">{% translate "Issue statuses" %}</h3>
+				</div>
+				<div class="card-body p-0">
+					<table class="table table-sm mb-0">
+						<tbody>
+						{% for status in statuses %}
+							<tr>
+								<td>{{ status.name }}</td>
+								<td class="text-right text-nowrap">
+									{% if not status.final_status and not status.rejected_status %}<small class="text-muted">{% translate "threshold" %} {{ status.threshold_days }} {% translate "days" %}</small>{% endif %}
+									<a href="{% url 'dashboard:grm_configuration:status_update' status.pk %}" class="btn btn-xs btn-outline-secondary ml-2" title="{% translate 'Edit' %}"><i class="fas fa-pen"></i></a>
+								</td>
+							</tr>
+						{% endfor %}
+						</tbody>
+					</table>
+				</div>
+			</div>
 			<div class="card">
 				<div class="card-header">
 					<h3 class="card-title text-bold">{% translate "Setup wizard configuration" %}</h3>

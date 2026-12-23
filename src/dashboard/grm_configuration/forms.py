@@ -5,10 +5,12 @@ from grm.constants import ANONYMOUS_CHOICE, FEWER_ISSUES_CHOICE, LOW_CHOICE
 from issues.models import (
     AdministrativeRegion,
     IssueCategory,
+    IssueDepartment,
     IssueDepartmentAdministrativeLevel,
     IssueSubType,
     IssueType,
 )
+from wizard.forms import IssueStatusForm
 from wizard.importer import _abbreviation
 
 
@@ -106,3 +108,37 @@ class IssueCategoryForm(forms.ModelForm):
         if commit:
             category.save()
         return category
+
+
+class CommitteeDeadlineForm(forms.ModelForm):
+    """Processing time of a committee type (CCGP, CLGP, national committee)."""
+
+    class Meta:
+        model = IssueDepartment
+        fields = ["processing_days"]
+        widgets = {"processing_days": forms.NumberInput(attrs={"min": 1, "max": 60, "step": 1})}
+
+    def clean_processing_days(self):
+        value = self.cleaned_data["processing_days"]
+        if value is not None and not 1 <= value <= 60:
+            raise forms.ValidationError(_("Enter a number of working days between 1 and 60."))
+        return value
+
+
+class IssueStatusUpdateForm(IssueStatusForm):
+    """Name of a status and, for the statuses in progress, its performance threshold."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        status = self.instance
+        if status.final_status or status.rejected_status:
+            self.fields.pop("threshold_days")
+        else:
+            self.fields["threshold_days"].label = _("Performance threshold (days)")
+            self.fields["threshold_days"].help_text = _(
+                "Average time in this status above which the follow-up of committees shows a bottleneck. "
+                "It does not change the deadlines nor the escalation."
+            )
+
+    def has_changed(self):
+        return forms.ModelForm.has_changed(self)

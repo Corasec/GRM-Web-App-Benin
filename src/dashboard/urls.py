@@ -13,7 +13,12 @@ urlpatterns = [
     path("performance-diagnostics/", include("dashboard.performance_diagnostics.urls")),
     # path('subprojects/', include('dashboard.subprojects.urls')),
     # path("couchdb-proxy/", include("dashboard.couchdb_proxy.urls")),
-    path("settings/", include("dashboard.settings.urls")),
+    # Former "Settings" page: the statuses are now edited in the GRM configuration
+    path(
+        "settings/",
+        RedirectView.as_view(pattern_name="dashboard:grm_configuration:home", permanent=False),
+        name="settings_redirect",
+    ),
     path("grm-configuration/", include("dashboard.grm_configuration.urls")),
     path("mobile-app/", include("dashboard.mobile_app.urls")),
 ]

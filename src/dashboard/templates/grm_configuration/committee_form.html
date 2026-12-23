@@ -1,0 +1,34 @@
+{% extends 'layouts/base.html' %}{% load bootstrap4 i18n %}
+
+{% block content %}
+	<div class="row">
+		<div class="col-lg-8">
+			<div class="card">
+				<div class="card-header"><h3 class="card-title text-bold">{{ title }} — {{ object.name }}</h3></div>
+				<form method="post" novalidate>
+					{% csrf_token %}
+					<div class="card-body">
+						<p class="text-muted">
+							{% translate "Working days (Monday to Friday) for this committee to process an issue. When it is exceeded, the issue is escalated automatically to the next committee. A category with its own processing time keeps it." %}
+						</p>
+						{% if impact %}
+							<input type="hidden" name="confirmed" value="1">
+							<div class="alert alert-warning" id="deadline-impact">
+								<i class="fas fa-exclamation-triangle mr-1"></i>
+								{% blocktranslate count count=impact.newly_overdue %}With this processing time, {{ count }} issue in progress becomes overdue now: it will be escalated automatically within a few minutes.{% plural %}With this processing time, {{ count }} issues in progress become overdue now: they will be escalated automatically within a few minutes.{% endblocktranslate %}
+								<div class="mt-2">{% translate "Confirm to save, or change the value." %}</div>
+							</div>
+						{% endif %}
+						{% bootstrap_form form %}
+					</div>
+					<div class="card-footer">
+						<a href="{% url 'dashboard:grm_configuration:home' %}" class="btn btn-default">{% translate "Cancel" %}</a>
+						<button type="submit" class="btn {% if impact %}btn-warning{% else %}btn-primary{% endif %} float-right">
+							{% if impact %}{% translate "Confirm and save" %}{% else %}{% translate "Save" %}{% endif %}
+						</button>
+					</div>
+				</form>
+			</div>
+		</div>
+	</div>
+{% endblock %}
