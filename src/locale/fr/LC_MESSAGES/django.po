@@ -3574,3 +3574,96 @@ msgstr "{start}–{end} sur {total} plaintes"
 
 msgid "Pagination"
 msgstr "Pagination"
+
+msgid "Home"
+msgstr "Accueil"
+
+msgid "Committee follow-up"
+msgstr "Suivi des comités"
+
+msgid "Since the start"
+msgstr "Depuis le début"
+
+msgid "Last 7 days"
+msgstr "7 derniers jours"
+
+msgid "Last 30 days"
+msgstr "30 derniers jours"
+
+msgid "Last 90 days"
+msgstr "90 derniers jours"
+
+msgid "Last 12 months"
+msgstr "12 derniers mois"
+
+msgid "Custom dates"
+msgstr "Dates personnalisées"
+
+msgid "Issues received"
+msgstr "Plaintes reçues"
+
+msgid "Issues in progress"
+msgstr "En cours"
+
+msgid "Overdue issues"
+msgstr "En retard"
+
+msgid "Resolved issues"
+msgstr "Résolues"
+
+msgid "Rejected issues"
+msgstr "Rejetées"
+
+msgid "Average resolution time"
+msgstr "Délai moyen de résolution"
+
+msgid "Issues received and resolved"
+msgstr "Plaintes reçues et résolues"
+
+msgid "By category"
+msgstr "Par catégorie"
+
+msgid "By area"
+msgstr "Par localité"
+
+msgid "By status"
+msgstr "Par statut"
+
+msgid "By type"
+msgstr "Par type"
+
+msgid "By processing level"
+msgstr "Par niveau de traitement"
+
+msgid "Most overdue issues"
+msgstr "Plaintes les plus en retard"
+
+msgid "See all overdue issues"
+msgstr "Voir toutes les plaintes en retard"
+
+msgid "Deadline"
+msgstr "Échéance"
+
+msgid "Working days late"
+msgstr "Jours ouvrés de retard"
+
+msgid "Received"
+msgstr "Reçues"
+
+msgid "per week"
+msgstr "par semaine"
+
+msgid "per month"
+msgstr "par mois"
+
+msgid "No overdue issue"
+msgstr "Aucune plainte en retard"
+
+msgid "Whole country"
+msgstr "Tout le pays"
+
+msgid "Not specified"
+msgstr "Non renseigné"
+
+msgid "No committee"
+msgstr "Sans comité"

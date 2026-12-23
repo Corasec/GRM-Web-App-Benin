@@ -62,7 +62,7 @@ class PerformanceDiagnosticsView(PageMixin, SupervisionPermissionMixin, generic.
     """
 
     template_name = "performance_diagnostics/dashboard.html"
-    title = _("Performance Diagnostics")
+    title = _("Committee follow-up")
     active_level1 = "performance_diagnostics"
     breadcrumb = [
         {"url": "", "title": title},

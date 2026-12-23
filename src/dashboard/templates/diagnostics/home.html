@@ -1,518 +1,462 @@
-{% extends 'layouts/base.html' %}{% load bootstrap4 i18n static %}
+{% extends 'layouts/base.html' %}{% load bootstrap4 static i18n %}{% get_current_language as LANGUAGE_CODE %}
 
 {% block extracss %}
-	{{ block.super }}
-	<link href="{% static 'AdminLTE/plugins/chart.js/Chart.css' %}" rel="stylesheet">
-	<link href="{% static 'plugins/mapbox-gl-js/v2.6.1/mapbox-gl.css' %}" rel="stylesheet">
 	<style>
-        #map {
-            height: 600px;
-        }
-
+		.kpi .info-box-number { font-size: 1.6rem; }
+		.kpi a { color: inherit; }
+		.bar-row { display: block; padding: .3rem 0; color: inherit; }
+		.bar-row:hover { background: #f4f6f9; text-decoration: none; color: inherit; }
+		.bar-row .bar-label { display: flex; justify-content: space-between; font-size: .9rem; }
+		.bar-row .progress { height: .5rem; margin-top: .15rem; }
+		.breakdown { max-height: 420px; overflow-y: auto; }
+		#trend-wrapper { position: relative; height: 260px; }
 	</style>
 {% endblock extracss %}
 
 {% block content %}
-	{% translate 'Number' as number %}
-	{% translate 'Percentage' as percentage %}
-	{% translate 'Status' as status %}
-	{% translate 'Type' as type %}
-	{% translate 'Category' as category %}
-
-	<div class="row">
-		<div class="col-md-12">
-			<div class="card">
-				<div class="card-header">
-					<h3 class="card-title">
-						{% translate 'Filter by' %}
-					</h3>
-				</div>
-				<div class="card-body">
-					<div class="row">
-						<div class="col-md-6 issues-filter">
-							{% bootstrap_field form.start_date layout='horizontal' show_label=False %}
-							{% bootstrap_field form.end_date layout='horizontal' show_label=False %}
-							{% bootstrap_field form.type layout='horizontal' show_label=False %}
-							{% bootstrap_field form.category layout='horizontal' show_label=False %}
-						</div>
-						<div class="col-md-6 regions-filter">
-							{% bootstrap_field form.administrative_region layout='horizontal' %}
-						</div>
+	{# --- filters (same parameters as the issue list) --- #}
+	<div class="card">
+		<div class="card-body pb-1">
+			<div class="row home-filter">
+				<div class="col-md-3">
+					<div class="form-group">
+						<select id="period" class="form-control">
+							<option value="all">{% translate "Since the start" %}</option>
+							<option value="7">{% translate "Last 7 days" %}</option>
+							<option value="30">{% translate "Last 30 days" %}</option>
+							<option value="90">{% translate "Last 90 days" %}</option>
+							<option value="365">{% translate "Last 12 months" %}</option>
+							<option value="custom">{% translate "Custom dates" %}</option>
+						</select>
 					</div>
-					<a class="btn text-bold text-primary pull-right" id="clear_all_filters">
-						{% translate "Clear all filters" %}
-					</a>
+				</div>
+				<div class="col-md-3 custom-dates d-none">{% bootstrap_field form.start_date show_label=False %}</div>
+				<div class="col-md-3 custom-dates d-none">{% bootstrap_field form.end_date show_label=False %}</div>
+				<div class="col-md-3">{% bootstrap_field form.region show_label=False %}</div>
+				<div class="col-md-3">{% bootstrap_field form.category show_label=False %}</div>
+				<div class="col-md-3">{% bootstrap_field form.type show_label=False %}</div>
+			</div>
+		</div>
+		<div class="overlay" id="spin"><i class="fas fa-2x fa-sync-alt fa-spin"></i></div>
+	</div>
+
+	{# --- key figures --- #}
+	<div class="row kpi">
+		<div class="col-lg col-md-4 col-6">
+			<a class="info-box" data-list="">
+				<span class="info-box-icon bg-primary"><i class="fas fa-inbox"></i></span>
+				<div class="info-box-content">
+					<span class="info-box-text">{% translate "Issues received" %}</span>
+					<span class="info-box-number" id="kpi-total">–</span>
+				</div>
+			</a>
+		</div>
+		<div class="col-lg col-md-4 col-6">
+			<div class="info-box">
+				<span class="info-box-icon bg-info"><i class="fas fa-hourglass-half"></i></span>
+				<div class="info-box-content">
+					<span class="info-box-text">{% translate "Issues in progress" %}</span>
+					<span class="info-box-number" id="kpi-open">–</span>
+				</div>
+			</div>
+		</div>
+		<div class="col-lg col-md-4 col-6">
+			<a class="info-box" data-list="overdue=1">
+				<span class="info-box-icon bg-danger"><i class="fas fa-exclamation-triangle"></i></span>
+				<div class="info-box-content">
+					<span class="info-box-text">{% translate "Overdue issues" %}</span>
+					<span class="info-box-number" id="kpi-overdue">–</span>
+				</div>
+			</a>
+		</div>
+		<div class="col-lg col-md-4 col-6">
+			<div class="info-box">
+				<span class="info-box-icon bg-success"><i class="fas fa-check"></i></span>
+				<div class="info-box-content">
+					<span class="info-box-text">{% translate "Resolved issues" %}</span>
+					<span class="info-box-number"><span id="kpi-resolved">–</span>
+						<small class="text-muted" id="kpi-rate"></small></span>
+				</div>
+			</div>
+		</div>
+		<div class="col-lg col-md-4 col-6">
+			<div class="info-box">
+				<span class="info-box-icon bg-secondary"><i class="fas fa-times"></i></span>
+				<div class="info-box-content">
+					<span class="info-box-text">{% translate "Rejected issues" %}</span>
+					<span class="info-box-number" id="kpi-rejected">–</span>
+				</div>
+			</div>
+		</div>
+		<div class="col-lg col-md-4 col-6">
+			<div class="info-box">
+				<span class="info-box-icon bg-warning"><i class="fas fa-stopwatch"></i></span>
+				<div class="info-box-content">
+					<span class="info-box-text">{% translate "Average resolution time" %}</span>
+					<span class="info-box-number" id="kpi-time">–</span>
 				</div>
 			</div>
 		</div>
 	</div>
 
-	<div class="card transparent">
+	{# --- trend --- #}
+	<div class="card">
+		<div class="card-header">
+			<h3 class="card-title">{% translate "Issues received and resolved" %} <small class="text-muted" id="trend-unit"></small></h3>
+		</div>
 		<div class="card-body">
-			<div class="overlay-wrapper">
-				<div class="row">
-					<div class="col-md-6">
-						<div class="card">
-							<div class="card-body" style="height: 650px;">
-								<div id="map"></div>
-							</div>
-						</div>
-					</div>
-					<div class="col-md-6 display-flex flex-flow-column">
-						<div class="card h-100">
-							<div class="card-body table-responsive overflow-y-auto" style="max-height: 650px;">
-								<table class="table table-sm">
-									<thead>
-									<tr>
-										<th id="administrative_level_label"></th>
-										<th>{{ number }}</th>
-										<th>{{ percentage }}</th>
-									</tr>
-									</thead>
-									<tbody id="region-stats"></tbody>
-								</table>
-							</div>
-						</div>
-					</div>
-				</div>
-				<div class="row">
-					<div class="col-lg-4">
-						<div class="card">
-							<div class="card-header">
-								<h3 class="card-title">
-									{{ status }}
-								</h3>
-							</div>
-							<div class="card-body">
-								<canvas id="status_pie_chart" class="pie-chart"></canvas>
-							</div>
-						</div>
-						<div class="card">
-							<div class="card-body table-responsive">
-								<table class="table table-sm">
-									<thead>
-									<tr>
-										<th>{{ status }}</th>
-										<th>{{ number }}</th>
-										<th>{{ percentage }}</th>
-									</tr>
-									</thead>
-									<tbody id="status-stats"></tbody>
-								</table>
-							</div>
-						</div>
-					</div>
-					<div class="col-lg-4">
-						<div class="card">
-							<div class="card-header">
-								<h3 class="card-title">
-									{{ type }}
-								</h3>
-							</div>
-							<div class="card-body">
-								<canvas id="type_pie_chart" class="pie-chart"></canvas>
-							</div>
-						</div>
-						<div class="card">
-							<div class="card-body table-responsive">
-								<table class="table table-sm">
-									<thead>
-									<tr>
-										<th>{{ type }}</th>
-										<th>{{ number }}</th>
-										<th>{{ percentage }}</th>
-									</tr>
-									</thead>
-									<tbody id="type-stats"></tbody>
-								</table>
-							</div>
-						</div>
-					</div>
-					<div class="col-lg-4">
-						<div class="card">
-							<div class="card-header">
-								<h3 class="card-title">
-									{{ category }}
-								</h3>
-							</div>
-							<div class="card-body">
-								<canvas id="category_pie_chart" class="pie-chart"></canvas>
-							</div>
-						</div>
-						<div class="card">
-							<div class="card-body table-responsive">
-								<table class="table table-sm">
-									<thead>
-									<tr>
-										<th>{{ category }}</th>
-										<th>{{ number }}</th>
-										<th>{{ percentage }}</th>
-									</tr>
-									</thead>
-									<tbody id="category-stats"></tbody>
-								</table>
-							</div>
-						</div>
-					</div>
-				</div>
-				<div class="overlay z-index1000" id="statistics-spin">
-					<i class="fas fa-10x fa-sync-alt fa-spin">
-					</i>
-				</div>
+			<div id="trend-wrapper"><canvas id="trend"></canvas></div>
+		</div>
+	</div>
+
+	{# --- breakdowns --- #}
+	<div class="row">
+		<div class="col-lg-6">
+			<div class="card">
+				<div class="card-header"><h3 class="card-title">{% translate "By category" %}</h3></div>
+				<div class="card-body breakdown" id="by-category"></div>
 			</div>
+		</div>
+		<div class="col-lg-6">
+			<div class="card">
+				<div class="card-header">
+					<h3 class="card-title">{% translate "By area" %}</h3>
+					<div class="card-tools small" id="area-path"></div>
+				</div>
+				<div class="card-body breakdown" id="by-area"></div>
+			</div>
+		</div>
+		<div class="col-lg-4">
+			<div class="card">
+				<div class="card-header"><h3 class="card-title">{% translate "By status" %}</h3></div>
+				<div class="card-body breakdown" id="by-status"></div>
+			</div>
+		</div>
+		<div class="col-lg-4">
+			<div class="card">
+				<div class="card-header"><h3 class="card-title">{% translate "By type" %}</h3></div>
+				<div class="card-body breakdown" id="by-type"></div>
+			</div>
+		</div>
+		<div class="col-lg-4">
+			<div class="card">
+				<div class="card-header"><h3 class="card-title">{% translate "By processing level" %}</h3></div>
+				<div class="card-body breakdown" id="by-level"></div>
+			</div>
+		</div>
+	</div>
+
+	{# --- overdue issues --- #}
+	<div class="card">
+		<div class="card-header">
+			<h3 class="card-title">{% translate "Most overdue issues" %}</h3>
+			<div class="card-tools"><a id="all-overdue" href="#">{% translate "See all overdue issues" %}</a></div>
+		</div>
+		<div class="card-body table-responsive p-0">
+			<table class="table table-sm table-hover mb-0">
+				<thead>
+				<tr>
+					<th>{% translate "ID Number" %}</th>
+					<th>{% translate "Category" %}</th>
+					<th>{% translate "Assigned to" %}</th>
+					<th>{% translate "Deadline" %}</th>
+					<th class="text-right">{% translate "Working days late" %}</th>
+				</tr>
+				</thead>
+				<tbody id="overdue-list"></tbody>
+			</table>
 		</div>
 	</div>
 {% endblock content %}
 
-{% block select2 %}
-	<script type="text/javascript">
-        $("#id_category").select2({
-            placeholder: "{{ _("Category")|escapejs }}",
-            allowClear: true,
-            width: '100%'
-        });
-        $("#id_type").select2({
-            placeholder: "{{ _("Type")|escapejs }}",
-            allowClear: true,
-            width: '100%'
-        });
-        $("#id_administrative_region").select2({
-            placeholder: "{{ _("Location")|escapejs }}",
-            allowClear: true,
-            width: '100%'
-        });
-
-	</script>
-{% endblock select2 %}
-
 {% block javascript %}
 	{{ block.super }}
-	<script src="{% static 'plugins/mapbox-gl-js/v2.6.1/mapbox-gl.js' %}"></script>
-	<script src="{% static 'AdminLTE/plugins/chart.js/Chart.js' %}"></script>
-	<script src="{% static 'js/csrfSafeMethodAjax.js' %}"></script>
-	<script src="{% static 'js/dynamicRegionSelector.js' %}"></script>
-	<script>
-        let statistics_spin = $('#statistics-spin');
-        let start_date = $('#id_start_date');
-        let end_date = $('#id_end_date');
-        let category = $('#id_category');
-        let type = $('#id_type');
-        let markers = [];
-        let statusPieChartCanvas = $('#status_pie_chart').get(0).getContext('2d');
-        let typePieChartCanvas = $('#type_pie_chart').get(0).getContext('2d');
-        let categoryPieChartCanvas = $('#category_pie_chart').get(0).getContext('2d');
-        let pieOptions = {
-            maintainAspectRatio: false,
-            responsive: true,
-            legend: {
-                display: false
-            },
+	<script src="{% static 'AdminLTE/plugins/chart.js/Chart.min.js' %}"></script>
+	<script type="text/javascript">
+        // Home: every figure is computed by the server for the issues the account may see; the
+        // filters use the parameters of the issue list, so each figure links to the matching list.
+        const STATS_URL = "{% url 'dashboard:diagnostics:home_statistics' %}";
+        const LIST_URL = "{% url 'dashboard:grm:review_issues' %}";
+        const DETAIL_URL = "{% url 'dashboard:grm:issue_detail' 0 %}";
+        const REGION_URL = "{% url 'dashboard:grm:get_region_choices_for_select2' %}";
+        const TXT = {
+            received: "{{ _('Received')|escapejs }}",
+            resolved: "{{ _('Resolved issues')|escapejs }}",
+            week: "{{ _('per week')|escapejs }}",
+            month: "{{ _('per month')|escapejs }}",
+            days: "{{ _('days')|escapejs }}",
+            none: "{{ _('No issues found')|escapejs }}",
+            noOverdue: "{{ _('No overdue issue')|escapejs }}",
+            country: "{{ _('Whole country')|escapejs }}",
         };
-        let colors = [
-            '#ffc107',
-            '#17a2b8',
-            '#dc3545',
-            '#20c997',
-            '#fd7e14',
-            '#7276d1',
-            '#d078bb',
-            '#3d9970',
-            '#74a1f5',
-            '#3a4c8d',
-            '#ef6a78',
-            '#28a745',
-            '#00FFFF',
-            '#d81b60',
-            '#6610f2',
-            '#bcb72f',
-            '#f012be',
-            '#01ff70',
-            '#6f42c1',
-            '#e83e8c',
-            '#707070'
-        ];
-        let colors_length = colors.length;
+        const LOCALE = "{{ LANGUAGE_CODE|default:'fr' }}";
+        let spin = $('#spin');
+        let trendChart = null;
+        let request = null;
 
-        mapboxgl.accessToken = '{{ access_token|escapejs }}';
-        if (!mapboxgl.supported()) {
-            alert('Your browser does not support Mapbox GL');
+        function fmt(n) {
+            return (n === null || n === undefined) ? '–' : Number(n).toLocaleString(LOCALE);
         }
-        const map = new mapboxgl.Map({
-            container: 'map',
-            style: 'mapbox://styles/mapbox/streets-v11',
-            center: [{{ lng }}, {{ lat }}],
-            zoom: {{ zoom }}
-        });
 
-        const bounds = [
-            {{ ws_bound }}, // [west, south]
-            {{ en_bound }}  // [east, north]
-        ];
-        // Set the map's max bounds.
-        map.setMaxBounds(bounds);
+        function escapeHtml(text) {
+            return $('<div>').text(text === null || text === undefined ? '' : text).html();
+        }
 
-        map.on('load', function () {
-            const countryBoundaryLayer = {
-                'id': 'country-boundaries',
-                'source': {
-                    'type': 'vector',
-                    'url': 'mapbox://mapbox.country-boundaries-v1',
-                },
-                'source-layer': 'country_boundaries',
-                'type': 'fill',
-                'paint': {
-                    'fill-color': '#d2361e',
-                    'fill-opacity': 0.2,
-                },
-            };
-            let beforeId = map.getLayer('country-label') ? 'country-label' : undefined;
-            if (!beforeId) {
-                const layers = map.getStyle().layers || [];
-                for (let i = layers.length - 1; i >= 0; i--) {
-                    if (layers[i].type === 'symbol') {
-                        beforeId = layers[i].id;
-                        break;
-                    }
-                }
+        function periodDates() {
+            let period = $('#period').val();
+            if (period === 'custom') {
+                return {start_date: $('#id_start_date').val(), end_date: $('#id_end_date').val()};
             }
-            try {
-                if (beforeId) {
-                    map.addLayer(countryBoundaryLayer, beforeId);
+            if (period === 'all') return {};
+            return {start_date: moment().subtract(parseInt(period, 10) - 1, 'days').format('DD/MM/YYYY')};
+        }
+
+        function filterParams() {
+            let params = periodDates();
+            ['region', 'category', 'type'].forEach(function (name) {
+                let value = $('#id_' + name).val();
+                if (value) params[name] = value;
+            });
+            Object.keys(params).forEach(function (key) {
+                if (!params[key]) delete params[key];
+            });
+            return params;
+        }
+
+        function listLink(extra) {
+            let params = Object.assign(filterParams(), extra || {});
+            let query = $.param(params);
+            return LIST_URL + (query ? '?' + query : '');
+        }
+
+        function renderBars(target, rows, linkParam, options) {
+            options = options || {};
+            let box = $(target).empty();
+            if (!rows.length) {
+                box.append($('<div class="text-muted text-center"></div>').text(TXT.none));
+                return;
+            }
+            let max = Math.max.apply(null, rows.map(function (r) { return r.count; }));
+            let total = rows.reduce(function (sum, r) { return sum + r.count; }, 0);
+            rows.forEach(function (row) {
+                let href;
+                if (options.drill && row.has_children) {
+                    href = '#';
+                } else if (row.id !== null && linkParam) {
+                    let extra = {};
+                    extra[linkParam] = row.id;
+                    href = listLink(extra);
                 } else {
-                    map.addLayer(countryBoundaryLayer);
+                    href = null;
                 }
-            } catch (err) {
-                map.addLayer(countryBoundaryLayer);
+                let item = $(href ? '<a class="bar-row"></a>' : '<div class="bar-row"></div>');
+                if (href) item.attr('href', href);
+                if (options.drill && row.has_children) item.attr('data-region', row.id).addClass('drill');
+                let percent = total ? Math.round(100 * row.count / total) : 0;
+                item.append(
+                    $('<div class="bar-label"></div>')
+                        .append($('<span></span>').text(row.name))
+                        .append($('<span class="text-bold"></span>').text(fmt(row.count) + ' (' + percent + ' %)'))
+                );
+                item.append($('<div class="progress"><div class="progress-bar bg-primary"></div></div>'));
+                item.find('.progress-bar').css('width', (max ? 100 * row.count / max : 0) + '%');
+                box.append(item);
+            });
+        }
+
+        function renderAreaPath(path) {
+            let box = $('#area-path').empty();
+            path.forEach(function (step, index) {
+                if (index) box.append(' › ');
+                let last = index === path.length - 1;
+                let label = index === 0 ? TXT.country : step.name;
+                if (last) {
+                    box.append($('<span class="text-bold"></span>').text(label));
+                } else {
+                    box.append($('<a href="#" class="area-up"></a>').attr('data-region', index === 0 ? '' : step.id).text(label));
+                }
+            });
+        }
+
+        function renderTrend(trend) {
+            $('#trend-unit').text('(' + TXT[trend.unit] + ')');
+            let labels = trend.labels.map(function (d) {
+                return moment(d).format(trend.unit === 'week' ? 'DD/MM/YY' : 'MM/YYYY');
+            });
+            let data = {
+                labels: labels,
+                datasets: [
+                    {label: TXT.received, data: trend.received, borderColor: '#007bff', backgroundColor: 'rgba(0,123,255,.1)', fill: true, lineTension: 0.2},
+                    {label: TXT.resolved, data: trend.resolved, borderColor: '#28a745', backgroundColor: 'rgba(40,167,69,0)', fill: false, lineTension: 0.2},
+                ]
+            };
+            if (trendChart) {
+                trendChart.data = data;
+                trendChart.update();
+                return;
             }
-
-            map.setFilter('country-boundaries', [
-                "in",
-                "iso_3166_1_alpha_3",
-                '{{ country_iso_code|escapejs }}',
-            ]);
-
-            setTimeout(function () {
-                statistics_spin.hide();
-            }, 1000);
-        });
-
-        map.on('styledata', (e) => {
-            statistics_spin.show();
-        });
-
-        map.on('idle', function () {
-            statistics_spin.hide();
-        });
-
-        loadStatistics();
-
-        function fillStats(stats, table_selector, chart = null) {
-            let stats_table = document.createElement('div');
-            let index = 0;
-            $.each(stats, function (key, value) {
-                const tr = document.createElement('tr');
-                const td_name = document.createElement('td');
-                td_name.innerHTML = value.name;
-                tr.appendChild(td_name);
-                const td_issues = document.createElement('td');
-                td_issues.innerHTML = value.count;
-                tr.appendChild(td_issues);
-                const td_percentage = document.createElement('td');
-                td_percentage.innerHTML = value.percentage + '%';
-                tr.appendChild(td_percentage);
-                stats_table.append(tr);
-
-                if (chart) {
-                    chart.data.labels.push(value.name);
-                    chart.data.datasets[0].data.push(value.percentage);
-                    chart.data.datasets[0].backgroundColor.push(colors[index % colors_length]);
-                    index++;
+            trendChart = new Chart($('#trend').get(0).getContext('2d'), {
+                type: 'line',
+                data: data,
+                options: {
+                    maintainAspectRatio: false,
+                    legend: {position: 'bottom'},
+                    tooltips: {mode: 'index', intersect: false},
+                    scales: {yAxes: [{ticks: {beginAtZero: true, precision: 0}}]}
                 }
             });
-            table_selector.html(stats_table.innerHTML);
-            chart && chart.update();
         }
 
-        let statusChartInstance = null;
-        let typeChartInstance = null;
-        let categoryChartInstance = null;
+        function renderOverdue(rows) {
+            let body = $('#overdue-list').empty();
+            if (!rows.length) {
+                body.append($('<tr><td colspan="5" class="text-center text-muted"></td></tr>').find('td').text(TXT.noOverdue).end());
+                return;
+            }
+            rows.forEach(function (row) {
+                let tr = $('<tr></tr>');
+                tr.append($('<td></td>').append($('<a></a>').attr('href', DETAIL_URL.replace('/0/', '/' + row.id + '/')).text(row.code)));
+                tr.append($('<td></td>').text(row.category));
+                tr.append($('<td></td>').text(row.committee));
+                tr.append($('<td></td>').text(row.deadline ? moment(row.deadline).format('DD/MM/YYYY') : ''));
+                tr.append($('<td class="text-right text-danger text-bold"></td>').text(fmt(row.working_days_late)));
+                body.append(tr);
+            });
+        }
 
-        function loadStatistics() {
-            statistics_spin.show();
+        function render(data) {
+            let k = data.kpis;
+            $('#kpi-total').text(fmt(k.total));
+            $('#kpi-open').text(fmt(k.open));
+            $('#kpi-overdue').text(fmt(k.overdue));
+            $('#kpi-resolved').text(fmt(k.resolved));
+            $('#kpi-rate').text(k.resolution_rate === null ? '' : '(' + k.resolution_rate + ' %)');
+            $('#kpi-rejected').text(fmt(k.rejected));
+            $('#kpi-time').text(k.average_resolution_days === null ? '–' : fmt(k.average_resolution_days) + ' ' + TXT.days);
+            $('.kpi a[data-list]').each(function () {
+                let extra = {};
+                $(this).data('list').split('&').filter(Boolean).forEach(function (pair) {
+                    let parts = pair.split('=');
+                    extra[parts[0]] = parts[1];
+                });
+                $(this).attr('href', listLink(extra));
+            });
+            $('#all-overdue').attr('href', listLink({overdue: 1}));
+            renderTrend(data.trend);
+            renderBars('#by-category', data.categories, 'category');
+            renderBars('#by-status', data.statuses, 'status');
+            renderBars('#by-type', data.types, 'type');
+            renderBars('#by-level', data.levels, null);
+            renderBars('#by-area', data.areas, 'region', {drill: true});
+            renderAreaPath(data.area_path);
+            renderOverdue(data.overdue);
+        }
 
-            // clear markers array
-            markers.forEach((marker) => marker.remove());
-
-            $.ajax({
+        function load() {
+            let params = filterParams();
+            history.replaceState(null, '', window.location.pathname + '?' + $.param(Object.assign({period: $('#period').val()}, params)));
+            spin.show();
+            if (request) request.abort();
+            request = $.ajax({
                 type: 'GET',
-                url: '{% url 'dashboard:diagnostics:issues_statistics' %}',
-                data: {
-                    start_date: start_date.val(),
-                    end_date: end_date.val(),
-                    category: category.val(),
-                    type: type.val(),
-                    region: current_region_id,
-                },
+                url: STATS_URL,
+                data: params,
                 success: function (data) {
-                    let region_stats = data.region_stats;
-                    let status_stats = data.status_stats;
-                    let type_stats = data.type_stats;
-                    let category_stats = data.category_stats;
-
-                    // Destroy previous charts if they exist
-                    if (statusChartInstance) statusChartInstance.destroy();
-                    if (typeChartInstance) typeChartInstance.destroy();
-                    if (categoryChartInstance) categoryChartInstance.destroy();
-
-                    // Create new chart instances
-                    statusChartInstance = new Chart(statusPieChartCanvas, {
-                        type: 'pie',
-                        data: {
-                            labels: [],
-                            datasets: [
-                                {
-                                    data: [],
-                                    backgroundColor: [],
-                                }
-                            ]
-                        },
-                        options: pieOptions
-                    });
-                    typeChartInstance = new Chart(typePieChartCanvas, {
-                        type: 'pie',
-                        data: {
-                            labels: [],
-                            datasets: [
-                                {
-                                    data: [],
-                                    backgroundColor: [],
-                                }
-                            ]
-                        },
-                        options: pieOptions
-                    });
-                    categoryChartInstance = new Chart(categoryPieChartCanvas, {
-                        type: 'pie',
-                        data: {
-                            labels: [],
-                            datasets: [
-                                {
-                                    data: [],
-                                    backgroundColor: [],
-                                }
-                            ]
-                        },
-                        options: pieOptions
-                    });
-
-                    const no_issues_msg_html = '<td class="text-center" colspan="3">' +
-						"{{ _("No issues found")|escapejs }}" + '</td>';
-
-                    if (Object.keys(region_stats).length > 0) {
-                        let level = region_stats[Object.keys(region_stats).at(-1)].level;
-                        $("#administrative_level_label").html(level);
-
-                        $.each(region_stats, function (administrative_id, region) {
-                            // create DOM element for the marker
-                            const el = document.createElement('div');
-                            el.className = 'map-marker';
-                            el.title = region.name;
-                            el.textContent = region.percentage + '%';
-
-                            // create the marker
-                            if (region.longitude && region.latitude) {
-                                let marker = new mapboxgl.Marker(el)
-                                    .setLngLat([region.longitude, region.latitude])
-                                    .addTo(map);
-                                markers.push(marker);
-                            }
-                        });
-
-                        fillStats(region_stats, $('#region-stats'));
-                        fillStats(status_stats, $('#status-stats'), statusChartInstance);
-                        fillStats(type_stats, $('#type-stats'), typeChartInstance);
-                        fillStats(category_stats, $('#category-stats'), categoryChartInstance);
-
-                        if (Object.keys(status_stats).length === 0) {
-                        	$('#status-stats').html(no_issues_msg_html);
-						}
-                        if (Object.keys(type_stats).length === 0) {
-                        	$('#type-stats').html(no_issues_msg_html);
-						}
-                        if (Object.keys(category_stats).length === 0) {
-                            $('#category-stats').html(no_issues_msg_html);
-						}
-
-                    } else {
-                        $('#region-stats').html(no_issues_msg_html);
-                        $('#status-stats').html(no_issues_msg_html);
-                        $('#type-stats').html(no_issues_msg_html);
-                        $('#category-stats').html(no_issues_msg_html);
-                    }
-                    statistics_spin.hide();
+                    spin.hide();
+                    render(data);
                 },
-                error: function (data) {
-                    alert(error_server_message + "Error " + data.status);
-                    statistics_spin.hide();
+                error: function (xhr) {
+                    if (xhr.statusText === 'abort') return;
+                    spin.hide();
+                    alert(error_server_message + "Error " + xhr.status);
                 }
             });
         }
 
-        document.addEventListener("region:changed", function (event) {
-            loadStatistics();
+        function setRegion(id, label) {
+            let select = $('#id_region');
+            select.empty();
+            if (id) select.append(new Option(label, id, true, true));
+            select.trigger('change.select2');
+            load();
+        }
+
+        // --- events ----------------------------------------------------------------------------
+        $('#period').on('change', function () {
+            $('.custom-dates').toggleClass('d-none', $(this).val() !== 'custom');
+            if ($(this).val() !== 'custom') load();
+        });
+        $('#id_category, #id_type, #id_region').on('change', load);
+        $('#by-area').on('click', 'a.drill', function (e) {
+            e.preventDefault();
+            setRegion($(this).data('region'), $(this).find('.bar-label span').first().text());
+        });
+        $('#area-path').on('click', 'a.area-up', function (e) {
+            e.preventDefault();
+            setRegion($(this).data('region'), $(this).text());
         });
 
-        let get_choices_url = '{% url 'dashboard:grm:get_choices_for_next_administrative_level' %}?exclude_lower_level=true';
-        let choice_placeholder = "{{ _("Click to select location")|escapejs }}";
-        changeRegionTrigger(get_choices_url, choice_placeholder);
-
+        // --- custom date pickers ---------------------------------------------------------------
         let dp1 = '<div class="input-group-prepend" data-target="#{id}" data-toggle="datetimepicker">' +
             '<div class="input-group-text"><i class="fa fa-calendar text-primary"></i></div></div>';
         let dp2 = '<div class="input-group date" id="{id}" data-target-input="nearest"></div>';
-        $('#id_start_date').before(dp1.replace('{id}', 'start_date')).parent().wrapInner(
-            dp2.replace('{id}', 'start_date'));
-        $('#id_end_date').before(dp1.replace('{id}', 'end_date')).parent().wrapInner(
-            dp2.replace('{id}', 'end_date'));
-
-        //Datemask dd/mm/yyyy
-        $('.datetimepicker-input').inputmask({alias: "datetime", inputFormat: "dd/mm/yyyy"});
-
-        let options = {
-            maxDate: moment(),
-            useCurrent: false,
-            format: "DD/MM/YYYY",
-            widgetPositioning: {
-                vertical: 'bottom',
-            }
-        };
-
-        function dateChanged(e) {
-            if (e.oldDate !== e.date) {
-                loadStatistics();
-            }
-        }
-
-        $('#start_date').datetimepicker(options);
-        $('#start_date').on("change.datetimepicker", dateChanged);
-        $('#end_date').datetimepicker(options);
-        $('#end_date').on("change.datetimepicker", dateChanged);
-        $('.issues-filter input').on('change keyup', function () {
-            if (!$(this).val()) {
-                loadStatistics();
-            }
+        ['start_date', 'end_date'].forEach(function (name) {
+            $('#id_' + name).attr('placeholder', name === 'start_date'
+                ? "{{ form.start_date.label|escapejs }}" : "{{ form.end_date.label|escapejs }}")
+                .before(dp1.replace('{id}', name)).parent().wrapInner(dp2.replace('{id}', name));
+            $('#' + name).datetimepicker({maxDate: moment(), useCurrent: false, format: 'DD/MM/YYYY',
+                widgetPositioning: {vertical: 'bottom'}});
         });
-        $('.issues-filter select').on('change', function () {
-            loadStatistics();
-        });
+        $('.datetimepicker-input').inputmask({alias: 'datetime', inputFormat: 'dd/mm/yyyy'});
 
-        $("#clear_all_filters").on("click", function () {
-            $('.issues-filter input').val('');
-            $('.issues-filter select').val(null).trigger('change.select2');
-            $('.regions-filter select').val(null).trigger('change.select2');
-            current_region_id = null;
-            loadStatistics();
-            loadNextLevelRegions($("#id_administrative_region"), '', '');
+        // --- restore the filters from the URL, then load ---------------------------------------
+        $(document).ready(function () {
+            let params = new URLSearchParams(window.location.search);
+            let period = params.get('period') || 'all';
+            $('#period').val($('#period option[value="' + period + '"]').length ? period : 'all');
+            $('.custom-dates').toggleClass('d-none', $('#period').val() !== 'custom');
+            ['start_date', 'end_date'].forEach(function (name) {
+                if (params.get(name)) $('#id_' + name).val(params.get(name));
+            });
+            ['category', 'type'].forEach(function (name) {
+                if (params.get(name)) $('#id_' + name).val(params.get(name)).trigger('change.select2');
+            });
+            let ready = $.Deferred().resolve();
+            if (params.get('region')) {
+                ready = $.getJSON(REGION_URL, {id: params.get('region')}).then(function (data) {
+                    if (data.length) $('#id_region').append(new Option(data[0].text, data[0].id, true, true)).trigger('change.select2');
+                });
+            }
+            ready.always(function () {
+                load();
+                $('#start_date, #end_date').on('change.datetimepicker', function (e) {
+                    if (e.oldDate !== e.date) load();
+                });
+            });
         });
-
 	</script>
 {% endblock javascript %}
+
+{% block select2 %}
+	<script type="text/javascript">
+        $("#id_region").select2({
+            ajax: {
+                url: "{% url 'dashboard:grm:get_region_choices_for_select2' %}",
+                dataType: 'json',
+                delay: 250,
+                data: function (params) {
+                    return {q: params.term};
+                },
+                processResults: function (data) {
+                    return {results: data};
+                },
+            },
+            minimumInputLength: 2,
+            placeholder: "{{ form.region.label|escapejs }}",
+            allowClear: true,
+            width: '100%'
+        });
+        $("#id_category").select2({placeholder: "{{ _("Category")|escapejs }}", allowClear: true, width: '100%'});
+        $("#id_type").select2({placeholder: "{{ _("Type")|escapejs }}", allowClear: true, width: '100%'});
+	</script>
+{% endblock select2 %}
