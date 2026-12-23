@@ -94,3 +94,27 @@ def filter_issues(user, params, use_period=True):
     if params.get("overdue"):
         qs = filter_overdue(qs)
     return qs
+
+
+# Sort keys accepted from the pages (column headers); "-" prefix: descending.
+SORT_FIELDS = {
+    "intake_date": "intake_date",
+    "code": "internal_code",
+    "assignee": "assignee__first_name",
+    "days_open": "created_date",
+    "category": "category__name",
+    "type": "issue_type__name",
+    "status": "status__name",
+}
+DEFAULT_SORT = "-intake_date"
+
+
+def order_issues(qs, sort):
+    """Order by an accepted sort key (default: most recent first); returns (queryset, key used)."""
+    sort = sort or DEFAULT_SORT
+    if sort.lstrip("-") not in SORT_FIELDS:
+        sort = DEFAULT_SORT
+    descending = sort.startswith("-")
+    field = SORT_FIELDS[sort.lstrip("-")]
+    return qs.order_by(f"-{field}" if descending else field, "-id" if descending else "id"), sort
+

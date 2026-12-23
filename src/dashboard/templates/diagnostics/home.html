@@ -38,6 +38,13 @@
 				<div class="col-md-3">{% bootstrap_field form.region show_label=False %}</div>
 				<div class="col-md-3">{% bootstrap_field form.category show_label=False %}</div>
 				<div class="col-md-3">{% bootstrap_field form.type show_label=False %}</div>
+				{% if can_export %}
+					<div class="col-md-3 text-right">
+						<a class="btn btn-outline-primary" id="export-statistics" href="#">
+							<i class="fas fa-file-excel mr-1"></i>{% translate "Export the statistics (Excel)" %}
+						</a>
+					</div>
+				{% endif %}
 			</div>
 		</div>
 		<div class="overlay" id="spin"><i class="fas fa-2x fa-sync-alt fa-spin"></i></div>
@@ -488,6 +495,10 @@
         }
 
         // --- events ----------------------------------------------------------------------------
+        $('#export-statistics').on('click', function (e) {
+            e.preventDefault();
+            window.location.href = "{% url 'dashboard:diagnostics:export_statistics' %}" + '?' + $.param(filterParams());
+        });
         $('#period').on('change', function () {
             $('.custom-dates').toggleClass('d-none', $(this).val() !== 'custom');
             if ($(this).val() !== 'custom') load();

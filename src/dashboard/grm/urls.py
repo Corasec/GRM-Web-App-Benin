@@ -24,6 +24,7 @@ urlpatterns = [
         views.IssueAttachmentListView.as_view(),
         name="issue_attachments",
     ),
+    path("export-issues/", views.ExportIssuesView.as_view(), name="export_issues"),
     path("start-new-issue", views.StartNewIssueView.as_view(), name="start_new_issue"),
     path(
         "new-issue-step-1/<int:issue>/",

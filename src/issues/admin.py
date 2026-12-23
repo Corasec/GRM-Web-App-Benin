@@ -9,6 +9,7 @@ from issues.models import (
     IssueDepartment,
     IssueDepartmentAdministrativeLevel,
     CitizenGroup,
+    DataExport,
     SensitiveDataAccess,
 )
 
@@ -185,4 +186,16 @@ class SensitiveDataAccessAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(DataExport)
+class DataExportAdmin(SensitiveDataAccessAdmin):
+    """Log of the Excel exports: read-only, administrators (superusers) only."""
+
+    list_display = ("exported_at", "user", "kind", "rows", "with_summaries", "ip_address")
+    list_filter = ("kind", "with_summaries")
+    search_fields = ("user__email", "user__first_name", "user__last_name")
+    date_hierarchy = "exported_at"
+    list_select_related = ("user",)
+    readonly_fields = ("exported_at", "user", "kind", "filters", "rows", "with_summaries", "ip_address")
 
