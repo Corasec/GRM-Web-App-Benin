@@ -1,13 +1,10 @@
 import random
-from datetime import datetime
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.contrib.postgres.search import SearchQuery, SearchVector
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
 from django.core.paginator import Paginator
-from django.db.models import Q
 from django.http import Http404, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse, reverse_lazy
@@ -29,8 +26,8 @@ from dashboard.grm.forms import (
     NewIssuePersonForm,
     IssueListFilterForm,
 )
+from dashboard.grm.issue_queries import filter_issues, int_param
 from dashboard.grm.permissions import (
-    can_view_all_issues,
     is_read_only,
     reporter_can_access_issue,
     user_can_access_issue,
@@ -39,7 +36,6 @@ from dashboard.mixins import LoginRequiredAndAJAXRequestMixin, ModalFormMixin, P
 from dashboard.user_management.forms import PasswordConfirmForm
 from grm.constants import (
     ALERT_CHOICE,
-    ANONYMOUS_CHOICE,
     CONFIDENTIAL_CHOICE,
     EMPTY_COMMENT_ERROR_MESSAGE,
     MAX_ATTACHMENTS,
@@ -57,7 +53,6 @@ from issues.confidentiality import (
     log_sensitive_access,
     REVEAL_MINUTES,
 )
-from issues.deadlines import filter_overdue
 from issues.escalation import can_be_escalated, de_escalate_issue, escalate_issue
 from issues.models import (
     AdministrativeRegion,
@@ -581,24 +576,6 @@ class IssueListView(LoginRequiredAndAJAXRequestMixin, generic.View):
     template_name = "grm/issue_list.html"
     context_object_name = "issues"
 
-    @staticmethod
-    def visible_issues_q(user):
-        """
-        Issues the user may see in the list, in line with the issue detail rule
-        (``user_can_access_issue``): a GRM manager or a supervisor sees every issue; any other account sees the
-        issues assigned to it, plus, for a department head, the issues of its department's
-        categories in its region and below. An account without any of these sees nothing.
-        """
-        if can_view_all_issues(user):
-            return Q()
-        visible = Q(assignee=user)
-        worker = getattr(user, "governmentworker", None)
-        if worker is not None and getattr(worker.department, "head_id", None) == user.id:
-            visible |= Q(category__assigned_department__department=worker.department) & Q(
-                administrative_region__in=worker.administrative_region.get_descendant_ids()
-            )
-        return visible
-
     PAGE_SIZES = (10, 25, 50, 100)
     DEFAULT_PAGE_SIZE = 25
     # Sort keys accepted from the page (column headers); "-" prefix: descending.
@@ -613,71 +590,9 @@ class IssueListView(LoginRequiredAndAJAXRequestMixin, generic.View):
     }
     DEFAULT_SORT = "-intake_date"
 
-    @staticmethod
-    def int_param(params, name):
-        try:
-            return int(params.get(name) or "")
-        except ValueError:
-            return None
-
-    @staticmethod
-    def date_param(params, name):
-        try:
-            return datetime.strptime(params.get(name) or "", "%d/%m/%Y").date()
-        except ValueError:
-            return None
-
-    @staticmethod
-    def text_search_q(text):
-        """
-        Text search of the list: code, area name, and the issue summary (PostgreSQL full-text
-        search, French stemming, plus plain substring). The summary of sensitive issues is never
-        searched, so a search cannot reveal what they contain.
-        """
-        content = Q(search_vector=SearchQuery(text, config="french", search_type="websearch")) | Q(
-            description__icontains=text
-        )
-        return (
-            Q(internal_code__icontains=text)
-            | Q(tracking_code__icontains=text)
-            | Q(administrative_region__name__icontains=text)
-            | (content & ~Q(category__confidentiality_level=ANONYMOUS_CHOICE))
-        )
-
-    def filtered_queryset(self, params):
-        qs = Issue.objects.filter(confirmed=True).filter(self.visible_issues_q(self.request.user))
-
-        start_date = self.date_param(params, "start_date")
-        if start_date:
-            qs = qs.filter(intake_date__date__gte=start_date)
-        end_date = self.date_param(params, "end_date")
-        if end_date:
-            qs = qs.filter(intake_date__date__lte=end_date)
-        for field, name in (
-            ("assignee_id", "assigned_to"),
-            ("category_id", "category"),
-            ("issue_type_id", "type"),
-            ("status_id", "status"),
-        ):
-            value = self.int_param(params, name)
-            if value is not None:
-                qs = qs.filter(**{field: value})
-        region_id = self.int_param(params, "region")
-        if region_id is not None:
-            region = AdministrativeRegion.objects.filter(id=region_id).first()
-            qs = qs.filter(administrative_region__in=region.get_descendant_ids()) if region else qs.none()
-        text = (params.get("q") or "").strip()[:200]
-        if text:
-            qs = qs.annotate(search_vector=SearchVector("description", config="french")).filter(
-                self.text_search_q(text)
-            )
-        if params.get("overdue"):
-            qs = filter_overdue(qs)
-        return qs
-
     def get(self, request, *args, **kwargs):
         params = request.GET
-        qs = self.filtered_queryset(params)
+        qs = filter_issues(request.user, params)
 
         sort = params.get("sort") or self.DEFAULT_SORT
         key = sort.lstrip("-")
@@ -693,7 +608,7 @@ class IssueListView(LoginRequiredAndAJAXRequestMixin, generic.View):
             "assignee__governmentworker__department",
         )
 
-        page_size = self.int_param(params, "page_size")
+        page_size = int_param(params, "page_size")
         if page_size not in self.PAGE_SIZES:
             page_size = self.DEFAULT_PAGE_SIZE
         paginator = Paginator(qs, page_size)
