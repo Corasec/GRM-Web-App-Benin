@@ -13,7 +13,8 @@ from grm.celery_app import app
 from issues.deadlines import is_overdue
 from issues.drafts import purge_abandoned_drafts as purge_drafts
 from issues.escalation import escalate_issue
-from issues.models import Comment, Issue
+from issues.models import Comment, Issue, IssueEvent
+from issues.timeline import link_comment
 
 COUCHDB_GRM_DATABASE = settings.COUCHDB_GRM_DATABASE
 
@@ -91,6 +92,7 @@ def check_issues():
                 new_assignee = issue.get_assignee()
                 if new_assignee:
                     issue.assignee = new_assignee
+                    issue.timeline_assignment = {"kind": IssueEvent.ASSIGNED, "automatic": True}
                     changed = True
             except Exception:
                 new_assignee = None
@@ -111,11 +113,12 @@ def check_issues():
         if new_assignee:
             result["assignee_updated"].append(issue.id)
             # System comment (user=None), created only once the assignment is persisted
-            Comment.objects.create(
+            comment = Comment.objects.create(
                 user=None,
                 comment=_("The issue has been assigned to %s.") % new_assignee.name,
                 issue=issue,
             )
+            link_comment(issue, comment, IssueEvent.ASSIGNED)
 
     result["updated_issues"] = updated_issues
     return result
@@ -199,6 +202,7 @@ def reassign_issues_to_appeal():
             assignee = issue.category.assigned_appeal_department.department.head
             issue.assignee = assignee
             if assignee:
+                issue.timeline_assignment = {"kind": IssueEvent.ASSIGNED, "automatic": True}
                 issue.appeal_status = False
                 issue.appeal_reason = ''
                 result["issues_updated"].append(issue.id)

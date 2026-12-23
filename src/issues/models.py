@@ -663,19 +663,26 @@ class Issue(models.Model):
         # Apply contact-method validation (existing behavior)
         self._validate_contact_method_based_on_contact_medium()
 
-        # Detect create vs update and capture previous status_id
+        # Detect create vs update and capture the previous values followed by the history
         is_create = self._state.adding
         old_status_id = None
+        previous = None
         if not is_create:
-            try:
-                old = self.__class__.objects.only('status_id').get(pk=self.pk)
-                old_status_id = getattr(old, 'status_id', None)
-            except self.__class__.DoesNotExist:
-                old_status_id = None
+            previous = (
+                self.__class__.objects.filter(pk=self.pk)
+                .values('status_id', 'assignee_id', 'confirmed', 'appeal_status')
+                .first()
+            )
+            old_status_id = previous['status_id'] if previous else None
 
         # Save the Issue first so we have a PK for related IssueStatusChange rows
         with transaction.atomic():
             super().save(*args, **kwargs)
+
+            # Steps of the timeline (reception, status, assignment, escalation, appeal...)
+            from issues.timeline import record_save_events
+
+            self.timeline_events = record_save_events(self, previous)
 
             new_status_id = getattr(self, 'status_id', None)
 
@@ -968,6 +975,68 @@ class Comment(models.Model):
 
     def __str__(self):
         return f"{self.id} {self.comment}"
+
+
+class IssueEvent(models.Model):
+    """
+    One step of the life of an issue, recorded when it happens (dashboard, mobile app or automatic
+    task): what was done, by whom, when, and the text entered at that moment (result, reason...).
+    Never overwritten: the issue fields keep only the last value, this table keeps all of them.
+    """
+
+    RECEIVED = "received"
+    ACCEPTED = "accepted"
+    STATUS_CHANGED = "status_changed"
+    ASSIGNED = "assigned"
+    ESCALATED = "escalated"
+    DE_ESCALATED = "de_escalated"
+    APPEALED = "appealed"
+    REOPENED = "reopened"
+    RESOLVED = "resolved"
+    REJECTED = "rejected"
+    KIND_CHOICES = (
+        (RECEIVED, _("Complaint received")),
+        (ACCEPTED, _("Complaint accepted")),
+        (STATUS_CHANGED, _("Status changed")),
+        (ASSIGNED, _("Assigned")),
+        (ESCALATED, _("Escalated")),
+        (DE_ESCALATED, _("Escalation cancelled")),
+        (APPEALED, _("Appeal")),
+        (REOPENED, _("Complaint reopened")),
+        (RESOLVED, _("Complaint resolved")),
+        (REJECTED, _("Complaint rejected")),
+    )
+
+    issue = models.ForeignKey("Issue", on_delete=models.CASCADE, related_name="events", verbose_name=_("issue"))
+    kind = models.SlugField(max_length=20, choices=KIND_CHOICES, verbose_name=_("step"))
+    user = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name="issue_events", verbose_name=_("by")
+    )
+    created_at = models.DateTimeField(default=now, db_index=True, verbose_name=_("date"))
+    old_status = models.ForeignKey(
+        IssueStatus, null=True, blank=True, on_delete=models.SET_NULL, related_name="+", verbose_name=_("previous status")
+    )
+    status = models.ForeignKey(
+        IssueStatus, null=True, blank=True, on_delete=models.SET_NULL, related_name="+", verbose_name=_("status")
+    )
+    assignee = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+", verbose_name=_("committee")
+    )
+    automatic = models.BooleanField(default=False, verbose_name=_("automatic"))
+    text = models.TextField(blank=True, default="", verbose_name=_("text entered"))
+    # System comment written for the same step (shown once in the timeline)
+    comment = models.OneToOneField(
+        "Comment", null=True, blank=True, on_delete=models.SET_NULL, related_name="event", verbose_name=_("comment")
+    )
+
+    class Meta:
+        verbose_name = _("Issue step")
+        verbose_name_plural = _("Issue steps")
+        ordering = ["created_at", "id"]
+        indexes = [models.Index(fields=["issue", "created_at"])]
+
+    def __str__(self):
+        return f"{self.issue_id} {self.kind} @ {self.created_at.isoformat()}"
 
 
 def issue_attachment_upload_path(instance, filename):

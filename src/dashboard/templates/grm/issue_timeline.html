@@ -1,0 +1,69 @@
+{% load i18n %}
+{% if timeline_partial %}
+	<div class="alert alert-light border small mb-3" id="timeline-partial">
+		<i class="fas fa-info-circle mr-1"></i>
+		{% translate 'This complaint was recorded before the detailed history: its first steps are rebuilt from its dates and status changes, and may be incomplete.' %}
+	</div>
+{% endif %}
+{% if timeline %}
+	<div class="timeline mb-0" id="issue-timeline">
+		{% for item in timeline %}
+			<div class="timeline-step" data-kind="{{ item.kind }}">
+				<i class="{{ item.icon }} bg-{{ item.color }}"></i>
+				<div class="timeline-item">
+					<span class="time"><i class="far fa-clock mr-1"></i>{{ item.date|date:"d/m/Y H:i" }}</span>
+					<h3 class="timeline-header">
+						<strong>{{ item.title }}</strong>
+						{% if item.automatic %}
+							<span class="badge badge-light ml-1">{% translate 'Automatic' %}</span>
+						{% endif %}
+						{% if item.user %}
+							<span class="text-muted"> · {{ item.user.name }}</span>
+						{% elif not item.rebuilt %}
+							<span class="text-muted"> · {% translate 'GRM system' %}</span>
+						{% endif %}
+					</h3>
+					{% if item.committee or item.status or item.text or item.attachment %}
+						<div class="timeline-body">
+							{% if item.committee %}
+								<div>
+									{% translate 'Committee' %} : <strong>{{ item.committee.name }}</strong>
+									{% if item.committee.level %}<span class="text-muted">({{ item.committee.level }})</span>{% endif %}
+								</div>
+							{% endif %}
+							{% if item.status %}
+								<div>
+									{% translate 'Status' %} :
+									{% if item.old_status %}{{ item.old_status.name }} <i class="fas fa-arrow-right mx-1 small"></i>{% endif %}
+									<strong>{{ item.status.name }}</strong>
+								</div>
+							{% endif %}
+							{% if item.text %}
+								{% if content_hidden %}
+									<em class="text-muted">{% translate 'Confidential content' %}</em>
+								{% else %}
+									{% if item.text %}
+										<div class="timeline-text">
+											{% if item.text_label %}<span class="text-muted">{{ item.text_label }} :</span>{% endif %}
+											{{ item.text|linebreaksbr }}
+										</div>
+									{% endif %}
+								{% endif %}
+							{% endif %}
+							{% if item.attachment and not content_hidden %}
+								<div class="mt-1">
+									<a href="{% url 'dashboard:grm:issue_attachment_file' obj.id item.attachment.id %}" target="_blank">
+										<i class="fas fa-file mr-1"></i>{{ item.attachment.filename }}
+									</a>
+								</div>
+							{% endif %}
+						</div>
+					{% endif %}
+				</div>
+			</div>
+		{% endfor %}
+		<div><i class="fas fa-circle bg-gray"></i></div>
+	</div>
+{% else %}
+	<div class="text-center text-muted">{% translate 'No step recorded yet' %}</div>
+{% endif %}

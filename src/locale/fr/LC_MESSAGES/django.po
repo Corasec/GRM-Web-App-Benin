@@ -3967,3 +3967,96 @@ msgstr "Message envoyé"
 
 msgid "Outgoing messages"
 msgstr "Messages envoyés"
+
+msgid "Complaint received"
+msgstr "Plainte reçue"
+
+msgid "Complaint accepted"
+msgstr "Plainte acceptée"
+
+msgid "Status changed"
+msgstr "Changement de statut"
+
+msgid "Assigned"
+msgstr "Assignée"
+
+msgid "Escalation cancelled"
+msgstr "Escalade annulée"
+
+msgid "Complaint reopened"
+msgstr "Plainte rouverte"
+
+msgid "Complaint resolved"
+msgstr "Plainte résolue"
+
+msgid "Complaint rejected"
+msgstr "Plainte rejetée"
+
+msgid "step"
+msgstr "étape"
+
+msgid "by"
+msgstr "par"
+
+msgid "previous status"
+msgstr "statut précédent"
+
+msgid "committee"
+msgstr "comité"
+
+msgid "automatic"
+msgstr "automatique"
+
+msgid "text entered"
+msgstr "texte saisi"
+
+msgid "comment"
+msgstr "commentaire"
+
+msgid "Issue step"
+msgstr "Étape d'une plainte"
+
+msgid "Issue steps"
+msgstr "Étapes des plaintes"
+
+msgid "Result"
+msgstr "Résultat"
+
+msgid "Reason for rejection"
+msgstr "Motif du rejet"
+
+msgid "Reason for escalation"
+msgstr "Motif de l'escalade"
+
+msgid "Reason for appeal"
+msgstr "Motif du recours"
+
+msgid "Step entered"
+msgstr "Étape renseignée"
+
+msgid "Note from the system"
+msgstr "Note du système"
+
+msgid "Attachment added"
+msgstr "Pièce jointe ajoutée"
+
+msgid "Committee"
+msgstr "Comité"
+
+msgid "Automatic"
+msgstr "Automatique"
+
+msgid "No step recorded yet"
+msgstr "Aucune étape enregistrée pour le moment"
+
+msgid "History of the complaint"
+msgstr "Historique de la plainte"
+
+msgid "The complaint has been resolved: %(result)s"
+msgstr "La plainte a été résolue : %(result)s"
+
+msgid "The complaint has been rejected: %(reason)s"
+msgstr "La plainte a été rejetée : %(reason)s"
+
+msgid "This complaint was recorded before the detailed history: its first steps are rebuilt from its dates and status changes, and may be incomplete."
+msgstr "Cette plainte a été enregistrée avant l'historique détaillé : ses premières étapes sont reconstituées à partir de ses dates et changements de statut, et peuvent être incomplètes."

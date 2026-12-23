@@ -55,6 +55,7 @@ from issues.confidentiality import (
     log_sensitive_access,
     REVEAL_MINUTES,
 )
+from issues.deadlines import is_overdue, processing_deadline
 from issues.escalation import can_be_escalated, de_escalate_issue, escalate_issue
 from issues.models import (
     AdministrativeRegion,
@@ -62,9 +63,11 @@ from issues.models import (
     Comment,
     Issue,
     IssueAttachment,
+    IssueEvent,
     IssueStatus,
     SensitiveDataAccess,
 )
+from issues.timeline import build_timeline, link_comment
 
 COUCHDB_GRM_DATABASE = settings.COUCHDB_GRM_DATABASE
 COUCHDB_GRM_ATTACHMENT_DATABASE = settings.COUCHDB_GRM_ATTACHMENT_DATABASE
@@ -510,6 +513,7 @@ class NewIssueConfirmFormView(NewIssueMixin):
         self.obj.internal_code = self.obj.get_internal_code()
         self.obj.confirmed = True
         self.obj.anonymize_issue_data()
+        self.obj.timeline_user = self.request.user
         self.obj.save()
 
         # Update last_activity for issue creation
@@ -646,6 +650,7 @@ class IssueCommentsContextMixin:
             "primary",
             "danger",
         ]
+        context["timeline"], context["timeline_partial"] = build_timeline(self.obj)
 
         return context
 
@@ -687,7 +692,8 @@ class IssueDetailsFormView(
 
         context["comment_form"] = IssueCommentForm()
         context["password_confirm_form"] = PasswordConfirmForm()
-        context["comments"] = self.obj.comments.select_related('user')
+        context["deadline"] = processing_deadline(self.obj)
+        context["overdue"] = is_overdue(self.obj)
         citizen_type = self.obj.citizen.type if self.obj.citizen else None
         # Handle case where assignee might be None
         context["can_reveal_sensitive_data"] = can_reveal_in_dashboard(user)
@@ -708,6 +714,7 @@ class EditIssueView(IssueMixin, LoginRequiredAndAJAXRequestMixin, generic.View):
         assignee = int(request.POST.get("assignee"))
         worker = get_object_or_404(GovernmentWorker, user=assignee)
         self.obj.assignee = worker.user
+        self.obj.timeline_user = request.user
         self.obj.save()
 
         # Send assignment notification
@@ -759,7 +766,7 @@ class IssueCommentListView(
 ):
     """List comments for an issue. Permissions: GRM Manager or PIU staff."""
 
-    template_name = "grm/issue_comments.html"
+    template_name = "grm/issue_timeline.html"
     context_object_name = "comments"
 
     def get_queryset(self):
@@ -811,6 +818,7 @@ class SubmitIssueOpenStatusView(IssueMixin, LoginRequiredAndAJAXRequestMixin, ge
         self.obj.research_result = ""
         self.obj.reject_reason = ""
         self.obj.status = IssueStatus.objects.get(open_status=True)
+        self.obj.timeline_user = request.user
         self.obj.save()
 
         # Update last_activity for status change
@@ -861,9 +869,15 @@ class SubmitIssueResearchResultFormView(
         self.obj.research_result = data["research_result"]
         self.obj.reject_reason = ""
         self.obj.status = IssueStatus.objects.get(final_status=True)
+        self.obj.timeline_user = self.request.user
         self.obj.save()
 
-        Comment.objects.create(user=self.request.user, comment=_("The complaint has been resolved"), issue=self.obj)
+        comment = Comment.objects.create(
+            user=self.request.user,
+            comment=_("The complaint has been resolved: %(result)s") % {"result": data["research_result"]},
+            issue=self.obj,
+        )
+        link_comment(self.obj, comment, IssueEvent.RESOLVED)
 
         # Update last_activity for status change
         self.request.user.update_last_activity()
@@ -907,9 +921,15 @@ class SubmitIssueRejectReasonFormView(
         self.obj.reject_reason = data["reject_reason"]
         self.obj.research_result = ""
         self.obj.status = IssueStatus.objects.get(rejected_status=True)
+        self.obj.timeline_user = self.request.user
         self.obj.save()
 
-        Comment.objects.create(user=self.request.user, comment=_("The complaint has been rejected"), issue=self.obj)
+        comment = Comment.objects.create(
+            user=self.request.user,
+            comment=_("The complaint has been rejected: %(reason)s") % {"reason": data["reject_reason"]},
+            issue=self.obj,
+        )
+        link_comment(self.obj, comment, IssueEvent.REJECTED)
 
         # Update last_activity for status change
         self.request.user.update_last_activity()

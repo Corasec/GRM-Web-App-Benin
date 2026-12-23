@@ -11,7 +11,8 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from grm.notifications import send_issue_notification
-from issues.models import Comment
+from issues.models import Comment, IssueEvent
+from issues.timeline import link_comment
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +43,8 @@ def escalate_issue(issue, user=None, reason="", automatic=False):
     issue.escalated_date = timezone.now()
     if reason:
         issue.escalation_reason = reason
+    issue.timeline_user = user
+    issue.timeline_assignment = {"kind": IssueEvent.ESCALATED, "text": reason or "", "automatic": automatic}
     issue.save()
 
     if automatic:
@@ -52,7 +55,10 @@ def escalate_issue(issue, user=None, reason="", automatic=False):
         text = _("The complaint has been escalated to %(committee)s. Reason: %(reason)s")
     else:
         text = _("The complaint has been escalated to %(committee)s.")
-    Comment.objects.create(user=user, issue=issue, comment=text % {"committee": target.name, "reason": reason})
+    comment = Comment.objects.create(
+        user=user, issue=issue, comment=text % {"committee": target.name, "reason": reason}
+    )
+    link_comment(issue, comment, IssueEvent.ESCALATED)
 
     try:
         send_issue_notification(issue, "escalated")
@@ -74,10 +80,13 @@ def de_escalate_issue(issue, user=None):
 
     issue.assignee = target
     issue.escalate_flag = False
+    issue.timeline_user = user
+    issue.timeline_assignment = {"kind": IssueEvent.DE_ESCALATED}
     issue.save()
-    Comment.objects.create(
+    comment = Comment.objects.create(
         user=user,
         issue=issue,
         comment=_("The complaint has been sent back to %(committee)s.") % {"committee": target.name},
     )
+    link_comment(issue, comment, IssueEvent.DE_ESCALATED)
     return target
