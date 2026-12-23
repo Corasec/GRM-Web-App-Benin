@@ -1165,3 +1165,65 @@ class DataExport(models.Model):
 
     def __str__(self):
         return f"{self.user} - {self.kind} - {self.exported_at:%Y-%m-%d %H:%M}"
+
+
+class OutgoingMessage(models.Model):
+    """
+    Every SMS / e-mail the platform sends or would send (simulation mode): citizen notifications
+    and committee reminders. Readable by the administrator only. A citizen's number is only kept
+    masked: in clear it lives encrypted, out of this table.
+    """
+
+    SMS = "sms"
+    EMAIL = "email"
+    CHANNEL_CHOICES = ((SMS, "SMS"), (EMAIL, _("E-mail")))
+
+    CITIZEN_NOTIFICATION = "citizen_notification"
+    COMMITTEE_REMINDER = "committee_reminder"
+    TEST = "test"
+    KIND_CHOICES = (
+        (CITIZEN_NOTIFICATION, _("Citizen notification")),
+        (COMMITTEE_REMINDER, _("Committee reminder")),
+        (TEST, _("Configuration test")),
+    )
+
+    SIMULATED = "simulated"
+    SENT = "sent"
+    FAILED = "failed"
+    SKIPPED = "skipped"
+    STATUS_CHOICES = (
+        (SIMULATED, _("Simulated (not sent)")),
+        (SENT, _("Sent")),
+        (FAILED, _("Failed")),
+        (SKIPPED, _("Skipped (no contact)")),
+    )
+
+    channel = models.CharField(max_length=10, choices=CHANNEL_CHOICES, verbose_name=_("channel"))
+    kind = models.CharField(max_length=30, choices=KIND_CHOICES, db_index=True, verbose_name=_("type"))
+    notification_type = models.CharField(max_length=30, blank=True, verbose_name=_("event"))
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, db_index=True, verbose_name=_("status"))
+    recipient = models.CharField(max_length=255, blank=True, verbose_name=_("recipient"))
+    recipient_user = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name="received_messages",
+        verbose_name=_("recipient account"),
+    )
+    issue = models.ForeignKey(
+        "Issue", null=True, blank=True, on_delete=models.SET_NULL, related_name="outgoing_messages",
+        verbose_name=_("issue"),
+    )
+    subject = models.CharField(max_length=255, blank=True, verbose_name=_("subject"))
+    body = models.TextField(blank=True, verbose_name=_("message"))
+    error = models.TextField(blank=True, verbose_name=_("error"))
+    sent_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name="sent_messages",
+        verbose_name=_("sent by"),
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name=_("date"))
+
+    class Meta:
+        verbose_name = _("Outgoing message")
+        verbose_name_plural = _("Outgoing messages")
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.get_channel_display()} {self.get_status_display()} - {self.created_at:%Y-%m-%d %H:%M}"

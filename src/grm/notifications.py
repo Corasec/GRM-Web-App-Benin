@@ -4,6 +4,7 @@ import cryptocode
 from django.utils.translation import gettext as _
 
 from authentication.models import Cdata
+from issues.models import OutgoingMessage
 from grm.constants import (
     ALERT_CHOICE,
     EMAIL_CHOICE,
@@ -11,6 +12,7 @@ from grm.constants import (
     PHONE_CHOICE,
     WHATSAPP_CHOICE,
 )
+from grm import messaging
 from grm.utils import normalize_phone_number
 from mail_client import send_mail_notification
 from sms_client import send_sms
@@ -104,11 +106,14 @@ def _send_email_notification(issue, email, notification_type, message):
     subject = _generate_email_subject(issue, notification_type)
 
     try:
-        send_mail_notification(subject=subject, message=message, recipient=email)
-        logger.info(f"Issue {issue.id}: Email notification ({notification_type}) sent successfully to {email}")
+        messaging.deliver_email(
+            send_mail_notification, email, subject, message,
+            kind=OutgoingMessage.CITIZEN_NOTIFICATION, notification_type=notification_type, issue=issue, mask=True,
+        )
+        logger.info(f"Issue {issue.id}: email notification ({notification_type}) processed ({messaging.mode()})")
         return True
     except Exception as e:
-        logger.error(f"Issue {issue.id}: Failed to send email ({notification_type}) to {email}: {str(e)}")
+        logger.error(f"Issue {issue.id}: Failed to send email ({notification_type}): {str(e)}")
         raise
 
 
@@ -135,11 +140,14 @@ def _send_sms_notification(issue, phone_number, notification_type, message):
     phone = normalize_phone_number(phone_number)
 
     try:
-        send_sms(to=phone, body=sms_message)
-        logger.info(f"Issue {issue.id}: SMS notification ({notification_type}) sent successfully to {phone}")
+        messaging.deliver_sms(
+            send_sms, phone, sms_message,
+            kind=OutgoingMessage.CITIZEN_NOTIFICATION, notification_type=notification_type, issue=issue, mask=True,
+        )
+        logger.info(f"Issue {issue.id}: SMS notification ({notification_type}) processed ({messaging.mode()})")
         return True
     except Exception as e:
-        logger.error(f"Issue {issue.id}: Failed to send SMS ({notification_type}) to {phone}: {str(e)}")
+        logger.error(f"Issue {issue.id}: Failed to send SMS ({notification_type}): {str(e)}")
         raise
 
 

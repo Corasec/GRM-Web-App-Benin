@@ -22,7 +22,7 @@ from django.db.models import Q
 from authentication.models import Cdata, Pdata, User
 from dashboard.models import PerformanceMetrics, RegionPerformanceMetrics, StatusBottleneckMetrics
 from integrations.models import NotificationLog
-from issues.models import Citizen, Comment, Issue, IssueAttachment, IssueStatusChange
+from issues.models import Citizen, Comment, Issue, IssueAttachment, IssueStatusChange, OutgoingMessage
 
 CONFIRMATION = "PURGER"
 # Emptied tables whose ids restart at 1, so that the first real issue is number 1 (PostgreSQL only)
@@ -68,6 +68,7 @@ class Command(BaseCommand):
             ("complainants", citizens.count()),
             ("encrypted names / contacts", Pdata.objects.count() + Cdata.objects.count()),
             ("notification logs", NotificationLog.objects.filter(issue__isnull=False).count()),
+            ("messages sent or simulated", OutgoingMessage.objects.filter(issue__isnull=False).count()),
             (
                 "dashboard statistics",
                 PerformanceMetrics.objects.count()
@@ -96,6 +97,7 @@ class Command(BaseCommand):
         files = [a.file for a in IssueAttachment.objects.exclude(file="").exclude(file__isnull=True)]
         with transaction.atomic():
             NotificationLog.objects.filter(issue__isnull=False).delete()
+            OutgoingMessage.objects.filter(issue__isnull=False).delete()
             citizen_ids = list(citizens.values_list("id", flat=True))
             issues.delete()  # cascades to status changes, comments and attachments
             Citizen.objects.filter(id__in=citizen_ids).delete()

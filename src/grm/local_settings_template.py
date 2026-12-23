@@ -27,4 +27,3 @@ CSRF_TRUSTED_ORIGINS = [
 CMD_LANGUAGE_CODE = 'en-us'
 
 # Instead of sending out real SMS the console backend just writes the SMS that would be sent to the standard output.
-TWILIO_DEBUG_MODE = True

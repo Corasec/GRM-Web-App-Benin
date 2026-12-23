@@ -326,8 +326,9 @@ except ImportError:
 # The image ships without local_settings.py, so the template above is loaded: the environment wins.
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=ALLOWED_HOSTS)
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=globals().get("CSRF_TRUSTED_ORIGINS", []))
-# SMS are only printed to the logs while TWILIO_DEBUG_MODE is on (no SMS provider budgeted yet)
-TWILIO_DEBUG_MODE = env.bool("TWILIO_DEBUG_MODE", default=globals().get("TWILIO_DEBUG_MODE", False))
+# SMS / e-mail: "simulation" (default, nothing is sent, every message is logged) or "live".
+# Sending costs money: live only once validated in the field. See docs/notifications.md.
+MESSAGING_MODE = env("MESSAGING_MODE", default="simulation")
 
 # HTTPS is terminated before nginx (domain provider): trust its X-Forwarded-Proto header
 if env.bool("BEHIND_HTTPS_PROXY", default=False):
