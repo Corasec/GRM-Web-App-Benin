@@ -1214,9 +1214,11 @@ class DataExport(models.Model):
 
     ISSUES = "issues"
     STATISTICS = "statistics"
+    USERS = "users"
     KIND_CHOICES = (
         (ISSUES, _("Issue list")),
         (STATISTICS, _("Statistics")),
+        (USERS, _("User list")),
     )
 
     user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="data_exports", verbose_name=_("user"))

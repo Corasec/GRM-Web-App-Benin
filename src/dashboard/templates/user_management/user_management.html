@@ -149,17 +149,6 @@
 								<div class="row">
 									<div class="col-md-4">{% bootstrap_field case_manager_form.case_manager_administrative_region %}</div>
 									<div class="col-md-4">{% bootstrap_field case_manager_form.department %}</div>
-									<div class="col-md-4">
-										<div class="form-group">
-											<div class="form-check">
-												{{ case_manager_form.is_department_head }}
-												<label class="form-check-label"
-													   for="{{ case_manager_form.is_department_head.id_for_label }}">
-													{{ case_manager_form.is_department_head.label }}
-												</label>
-											</div>
-										</div>
-									</div>
 								</div>
 								<div class="alert alert-info mt-3">
 									<i class="fas fa-info-circle"></i>
@@ -227,9 +216,6 @@
 {% block javascript %}
 	{{ block.super }}
 
-	<!-- DataTables export files -->
-	<script src="{% static 'AdminLTE/plugins/datatables-buttons/js/dataTables.buttons.min.js' %}"></script>
-	<script src="{% static 'AdminLTE/plugins/datatables-buttons/js/buttons.html5.min.js' %}"></script>
 
 	<script src="{% static 'js/csrfSafeMethodAjax.js' %}"></script>
 	<script type="text/javascript">
@@ -382,53 +368,112 @@
                 });
             }
 
-            // DataTable
-
+            // DataTable: rows loaded page by page from the server, filters sent with each request
             function initDataTable(userType) {
-                // Default configuration (facilitator or case_manager)
-				let columns = [1, 2, 3, 4];
-				let order = [[1, 'desc']];
-				let columnDefs = [
-					{targets: 4, orderData: 5},
-					{targets: 5, visible: false},
-					{targets: [0, 6], orderable: false, searchable: false}
-				];
-
-                // If it's a grm_manager, change the settings.
-                if (userType === 'grm_manager' || userType === 'supervisor') {
-					columns = [1, 2];
-					columnDefs = [
-						{targets: 2, orderData: 3},
-						{targets: 3, visible: false},
-						{targets: [0, 3], orderable: false, searchable: false}
-					];
-                }
+                const tableElement = $('#table');
+                const filters = $('#user-list-filters');
+                const levelColors = {active: 'success', low: 'warning', inactive: 'danger', never: 'secondary'};
+                const versionColors = {up_to_date: 'success', outdated: 'danger', never: 'secondary'};
+                const labels = {
+                    never: "{{ _('Never')|escapejs }}",
+                    neverSynchronised: "{{ _('Never synchronised')|escapejs }}",
+                    outdated: "{{ _('Outdated')|escapejs }}",
+                    active: "{{ _('Active account')|escapejs }}",
+                    deactivated: "{{ _('Deactivated')|escapejs }}",
+                    profile: "{{ _('View Profile')|escapejs }}",
+                };
+                const text = $.fn.dataTable.render.text().display;
+                const renderers = {
+                    last_seen: function (data, type, row) {
+                        return `<span class="badge badge-${levelColors[row.last_seen_level]}">${data ? text(data) : labels.never}</span>`;
+                    },
+                    last_action: function (data) {
+                        return data ? text(data) : `<span class="text-muted">${labels.never}</span>`;
+                    },
+                    version: function (data, type, row) {
+                        if (!data) {
+                            return `<span class="badge badge-secondary">${labels.neverSynchronised}</span>`;
+                        }
+                        const badge = row.version_status === 'outdated' ? ` <span class="badge badge-danger">${labels.outdated}</span>` : '';
+                        return text(data) + badge;
+                    },
+                    status: function (data) {
+                        return data === 'active'
+                            ? `<span class="badge badge-light">${labels.active}</span>`
+                            : `<span class="badge badge-dark">${labels.deactivated}</span>`;
+                    },
+                    profile: function (data) {
+                        return `<a href="${data}" class="btn btn-primary btn-sm">${labels.profile}</a>`;
+                    },
+                };
+                const columns = tableElement.find('thead th').map(function () {
+                    const key = $(this).data('key');
+                    return {
+                        data: key,
+                        orderable: $(this).data('sortable') === 1,
+                        className: key === 'profile' ? 'text-center' : '',
+                        render: renderers[key] || text,
+                    };
+                }).get();
 
                 {% get_current_language as lang %}
-                let table = $('#table').DataTable({
-                    destroy: true, // important for restarting
+                const table = tableElement.DataTable({
+                    destroy: true,
+                    serverSide: true,
+                    processing: true,
+                    searching: false,
+                    dom: "ltipr",
+                    pageLength: 25,
+                    lengthMenu: [25, 50, 100],
+                    order: [[0, 'asc']],
+                    columns: columns,
                     language: {
                         url: '{% static "AdminLTE/plugins/datatables/locale/lang.json" %}'.replace('lang', '{{ lang }}')
                     },
-                    dom: "ltipr",
-                    buttons: [
-                        {
-                            extend: 'csv',
-                            exportOptions: {columns: columns}
-                        }
-                    ],
-                    columnDefs: columnDefs,
-                    lengthMenu: [10, 50, 100],
-                    pageLength: 10,
-                    order: order
+                    ajax: {
+                        url: tableElement.data('url'),
+                        data: function (data) {
+                            filters.serializeArray().forEach(function (field) {
+                                data[field.name] = field.value;
+                            });
+                        },
+                    },
                 });
 
-                // Search and export events
-                $(document).off("keyup", "#search").on("keyup", "#search", function () {
-                    table.search($(this).val()).draw();
+                $('#user-region').select2({
+                    ajax: {
+                        url: "{% url 'dashboard:grm:get_region_choices_for_select2' %}",
+                        dataType: 'json',
+                        delay: 250,
+                        data: function (params) {
+                            return {q: params.term};
+                        },
+                        processResults: function (data) {
+                            return {results: data};
+                        },
+                    },
+                    width: '100%',
+                    minimumInputLength: 1,
+                    placeholder: "{{ _('Department, commune...')|escapejs }}",
+                    allowClear: true,
                 });
-                $(document).off("click", "#export-information").on("click", "#export-information", function () {
-                    table.button('.buttons-csv').trigger();
+
+                let searchTimer = null;
+                filters.on('change', 'select', function () {
+                    table.ajax.reload();
+                });
+                filters.on('keyup', '#user-search', function () {
+                    clearTimeout(searchTimer);
+                    searchTimer = setTimeout(function () {
+                        table.ajax.reload();
+                    }, 400);
+                });
+                filters.on('submit', function (e) {
+                    e.preventDefault();
+                });
+                $('#export-users').on('click', function (e) {
+                    e.preventDefault();
+                    window.location = $(this).data('url') + '?' + filters.serialize();
                 });
             }
         });

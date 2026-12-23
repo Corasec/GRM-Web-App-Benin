@@ -247,9 +247,10 @@ class CaseManagerCreationForm(BaseUserCreationForm):
         label=_("Department"),
         empty_label=_("Select a department"),
     )
+    # Hidden: one head per committee type (all the CCGP...) is not used by the routing; the value is kept.
     is_department_head = forms.BooleanField(
         required=False,
-        widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+        widget=forms.HiddenInput,
         label=_("Is Department Head"),
     )
     case_manager_administrative_region = forms.ModelChoiceField(
@@ -401,9 +402,10 @@ class UserUpdateForm(forms.ModelForm):
         widget=forms.Select(attrs={"class": "form-control"}),
         label=_("Department"),
     )
+    # Hidden: one head per committee type (all the CCGP...) is not used by the routing; the value is kept.
     is_department_head = forms.BooleanField(
         required=False,
-        widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+        widget=forms.HiddenInput,
         label=_("Is Department Head"),
     )
 

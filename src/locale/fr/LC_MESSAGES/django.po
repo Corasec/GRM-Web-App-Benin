@@ -4075,3 +4075,45 @@ msgstr "Dernière action sur les plaintes (création, modification, commentaire,
 
 msgid "Last use of the dashboard or of the mobile app (reading the issues included)"
 msgstr "Dernière utilisation du dashboard ou de l'application mobile (consultation des plaintes comprise)"
+
+msgid "App version"
+msgstr "Version de l'appli"
+
+msgid "Activity"
+msgstr "Activité"
+
+msgid "App status"
+msgstr "État de l'appli"
+
+msgid "Outdated"
+msgstr "Obsolète"
+
+msgid "Active account"
+msgstr "Compte actif"
+
+msgid "Deactivated"
+msgstr "Désactivé"
+
+msgid "User list"
+msgstr "Liste des utilisateurs"
+
+msgid "Name, e-mail, phone, locality"
+msgstr "Nom, e-mail, téléphone, localité"
+
+msgid "Name, e-mail, phone"
+msgstr "Nom, e-mail, téléphone"
+
+msgid "Never used"
+msgstr "Jamais utilisé"
+
+msgid "Export to Excel"
+msgstr "Exporter en Excel"
+
+msgid "Last use: dashboard or mobile app (reading the issues included). Last action: work on the issues."
+msgstr "Dernière utilisation : dashboard ou application mobile (consultation des plaintes comprise). Dernière action : traitement des plaintes."
+
+msgid "Department, commune..."
+msgstr "Département, commune…"
+
+msgid "Any"
+msgstr "Indifférent"
