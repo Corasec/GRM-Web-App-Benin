@@ -30,3 +30,6 @@ logging.disable(logging.CRITICAL)
 COUCHDB_DATABASE = COUCHDB_GRM_DATABASE = COUCHDB_ATTACHMENT_DATABASE = COUCHDB_GRM_ATTACHMENT_DATABASE = "test"
 
 LANGUAGE_CODE = "en-us"
+
+# The existing notification tests mock the low-level senders and expect them to be called.
+MESSAGING_MODE = "live"

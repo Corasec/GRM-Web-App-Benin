@@ -10,6 +10,7 @@ from issues.models import (
     IssueDepartmentAdministrativeLevel,
     CitizenGroup,
     DataExport,
+    OutgoingMessage,
     SensitiveDataAccess,
 )
 
@@ -198,4 +199,18 @@ class DataExportAdmin(SensitiveDataAccessAdmin):
     date_hierarchy = "exported_at"
     list_select_related = ("user",)
     readonly_fields = ("exported_at", "user", "kind", "filters", "rows", "with_summaries", "ip_address")
+
+
+@admin.register(OutgoingMessage)
+class OutgoingMessageAdmin(SensitiveDataAccessAdmin):
+    """SMS / e-mails sent or simulated: read-only, administrators (superusers) only."""
+
+    list_display = ("created_at", "channel", "kind", "notification_type", "status", "recipient", "recipient_user",
+                    "sent_by")
+    list_filter = ("status", "channel", "kind")
+    search_fields = ("recipient_user__first_name", "recipient_user__last_name", "issue__internal_code")
+    date_hierarchy = "created_at"
+    list_select_related = ("recipient_user", "sent_by", "issue")
+    readonly_fields = ("created_at", "channel", "kind", "notification_type", "status", "recipient", "recipient_user",
+                       "issue", "subject", "body", "error", "sent_by")
 

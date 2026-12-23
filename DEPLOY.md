@@ -87,7 +87,7 @@ Edit `~/docker-app/.env` (every variable is commented in the file). At least:
 - `POSTGRES_PASSWORD` **and the same password** in `DATABASE_URL` (`postgres://grm:<password>@db:5432/grm`);
 - `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` — the public domain (`mgp.coso.gouv.bj`, `https://mgp.coso.gouv.bj`);
 - `BEHIND_HTTPS_PROXY=True` (the domain provider does HTTPS);
-- email settings if citizen email notifications are wanted. Keep `TWILIO_DEBUG_MODE=True` until an SMS provider is budgeted (SMS are then only written to the logs).
+- email and SMS settings only when sending is budgeted: without `MESSAGING_MODE=live` nothing is sent (simulation, every message is recorded in the message log). See `docs/notifications.md`.
 
 If the domain name is not `mgp.coso.gouv.bj`, change `server_name` in `nginx/default.conf`.
 
@@ -350,5 +350,5 @@ sudo docker compose down                                 # stop (volumes / data 
 - **HTTPS settings**: `manage.py check --deploy` warns about `SECURE_HSTS_SECONDS` and `SECURE_SSL_REDIRECT`. Both are the job of the domain provider that terminates HTTPS (redirect HTTP → HTTPS and HSTS there). Only if the provider cannot do HSTS, set `SECURE_HSTS_SECONDS=31536000` in `.env`.
 - **No CouchDB, no MinIO, no MySQL**: the legacy `docker/database` stack was removed (CouchDB is deprecated, the other two were unused).
 - **Attachments** are served by nginx under `/media/` with random file names and no directory listing; they are not protected by a login. Serving them through Django-checked links (X-Accel-Redirect) is listed in the backlog.
-- **SMS** stay in simulation (`TWILIO_DEBUG_MODE=True`) until a provider is budgeted: `docs/notifications.md`.
+- **SMS and e-mails** stay in simulation (`MESSAGING_MODE` unset) until sending is budgeted: `docs/notifications.md`.
 - `set_benin_demo` (demo data) is never run on this deployment.

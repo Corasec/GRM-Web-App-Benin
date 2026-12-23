@@ -1,8 +1,8 @@
-# Citizen Notifications — How They Work and What Remains to Be Wired
+# SMS and E-mail — Citizen Notifications and Committee Reminders
 
-This document describes **what the code currently does** to keep citizens informed about their complaint, and the configuration / administrative steps still needed before messages are actually sent in Benin.
+This document describes **what the code does** to keep citizens informed about their complaint and to remind the committees, and the configuration / administrative steps needed before messages are actually sent in Benin.
 
-> **Status (November 2026):** the code is functional and tested, but **no SMS provider is configured or budgeted yet**. In the current Docker image SMS are only *simulated* (written to the logs, see [§4](#4-current-production-behaviour)).
+> **Status:** the code is functional and tested, but sending costs money and is **not activated**: by default the platform runs in **simulation mode** — nothing is sent, every message is recorded in the message log (see [§4](#4-simulation-mode-and-message-log)). Activation comes once the application has proven itself in the field.
 
 ---
 
@@ -40,35 +40,60 @@ Code: [`grm/notifications.py`](../src/grm/notifications.py) — `send_issue_noti
 - **Email**: the full message ("Cher citoyen, …").
 - **Language**: Django translations (`locale/fr`). French SMS texts deliberately **avoid accents**: an SMS containing accents is encoded in UCS-2, i.e. 70 characters per part instead of 160, which doubles the cost. Keep this rule when editing the translations.
 - **Phone numbers** are normalised to the international format with `COUNTRY_CALLING_CODE` (`229`, `+229` and `00229` are all accepted): `01 97 00 00 00` → `+2290197000000`.
-- **WhatsApp**: contacts who chose WhatsApp currently receive an **SMS** (see [§6](#6-whatsapp)).
+- **WhatsApp**: contacts who chose WhatsApp currently receive an **SMS** (see [§7](#7-whatsapp)).
 
 ---
 
-## 3. Configuration
+## 3. Committee reminders
+
+From **Committee follow-up › Inactive committees / facilitators**, an administrator, a GRM manager or a supervisor selects accounts and sends them a reminder. Reminders go **by SMS only** (one SMS, 160 characters) to the phone number of the account: the committees have no real mailbox. The window says in advance when the platform is in simulation mode, and the result tells how many reminders were sent, simulated or skipped (account without a phone number).
+
+Code: [`dashboard/services.py`](../src/dashboard/services.py) — `NotificationService.send_bulk_notifications`.
+
+---
+
+## 4. Simulation mode and message log
+
+All the messages go through [`grm/messaging.py`](../src/grm/messaging.py):
+
+| `MESSAGING_MODE` | Behaviour |
+|---|---|
+| `simulation` (default, variable unset) | **Nothing is sent** (SMS nor e-mail). Each message is recorded as *simulated*. |
+| `live` | SMS go to the provider, e-mails to the SMTP server. Each message is recorded as *sent* or *failed* (with the provider's error). |
+
+Every message — simulated or not — is recorded in the **message log** (Django admin › *Outgoing messages*, readable by administrators only): channel, type (citizen notification, committee reminder, configuration test), event, status, recipient, message, author of a reminder, date. A citizen's phone number or e-mail is only stored **masked** (`+22901••••••56`): in clear it stays encrypted with the complaint. A reminder to an account without a phone number is recorded as *skipped*.
+
+---
+
+## 5. Configuration
 
 | Variable | Used for | Notes |
 |---|---|---|
+| `MESSAGING_MODE` | Simulation / live | Leave unset (simulation) until sending is budgeted; `live` to send |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` | SMS ([`sms_client.py`](../src/sms_client.py)) | `TWILIO_FROM_NUMBER` must be a Twilio number or an approved alphanumeric sender ID |
-| `TWILIO_DEBUG_MODE` | Simulation | `True` → SMS are printed to the logs instead of being sent. Set in `local_settings.py` |
 | `COUNTRY_CALLING_CODE` | Phone numbers | `229` for Benin |
-| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | Email ([`mail_client.py`](../src/mail_client.py)) | Standard SMTP; the sender is `EMAIL_HOST_USER` |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | E-mail ([`mail_client.py`](../src/mail_client.py)) | Standard SMTP; the sender is `EMAIL_HOST_USER` |
 
-The same SMS client is used by the **staff reminders** of the performance diagnostics page (inactive case managers / facilitators).
+The variables go in the `.env` of the deployment (see `docker/app/.env.example`), never in the repository.
+
+### Activating the SMS
+
+1. Choose a provider and open an account (see [§6](#6-choosing-an-sms-provider--recommendations)); register the sender name if required.
+2. Set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM_NUMBER` in the `.env`.
+3. Check the configuration while still in simulation, then for real on your own phone:
+   ```bash
+   sudo docker compose exec django-app ./run.sh django send_test_message 0197000000   # simulation: logged only
+   # set MESSAGING_MODE=live in the .env, then restart the containers
+   sudo docker compose up -d
+   sudo docker compose exec django-app ./run.sh django send_test_message 0197000000   # a real SMS
+   ```
+4. Watch the message log (status *failed* and its error) during the first days.
+
+To go back to simulation, remove `MESSAGING_MODE` (or set it to `simulation`) and restart.
 
 ---
 
-## 4. Current production behaviour
-
-The production image does not contain a `local_settings.py`, so Django loads [`local_settings_template.py`](../src/grm/local_settings_template.py), which sets `TWILIO_DEBUG_MODE = True`. Consequences:
-
-- **SMS are not sent**, only written to the container logs (`--- SMS SIMULATION ---`). This is the safe behaviour until a provider is budgeted.
-- **Emails are sent for real** as soon as the `EMAIL_*` variables point to a working SMTP server.
-
-To send real SMS: provide a `local_settings.py` (or make `TWILIO_DEBUG_MODE` an environment variable) with `TWILIO_DEBUG_MODE = False`, and set the Twilio variables. This is part of the production configuration review (backlog item 25).
-
----
-
-## 5. Choosing an SMS provider — recommendations
+## 6. Choosing an SMS provider — recommendations
 
 Nothing is contracted yet. Points to settle with the administration before budgeting:
 
@@ -78,26 +103,26 @@ Nothing is contracted yet. Points to settle with the administration before budge
    - **Twilio** — already wired (`sms_client.py`); simplest path, only configuration is needed. International pricing.
    - **Africa's Talking** — an adapter already exists (`integrations/providers/africas_talking.py`) but is **not connected** to the notification flow. Check its coverage and pricing for Benin before choosing it.
    - **A local aggregator / operator** (often cheaper for national traffic) — would need a small adapter (an HTTP call), same pattern as below.
-4. **Start with email + facilitator follow-up** if the SMS budget is not available at launch: the code already skips SMS safely in simulation mode.
+4. **Start with facilitator follow-up** if the SMS budget is not available at launch: in simulation mode nothing is sent and nothing is billed.
 
 ### Wiring another SMS provider
 
-`sms_client.send_sms(to, body)` is the single entry point used by the notifications and the staff reminders. To switch provider without touching the callers:
+`sms_client.send_sms(to, body)` is the single low-level sender, called by `grm/messaging.py` in live mode only. To switch provider without touching the callers:
 
 1. Add a setting, e.g. `SMS_PROVIDER = env("SMS_PROVIDER", default="twilio")`.
 2. In `sms_client.py`, dispatch on it: keep the current Twilio code for `twilio`; for `africastalking`, call `africastalking.initialize(username, api_key)` then `africastalking.SMS.send(message=body, recipients=[to], sender_id=...)` (the existing adapter shows the call and the status codes to check: 100/101/102 = accepted).
 3. Read the credentials from environment variables (never commit them) and add them to `docker/app/docker-compose.yaml`.
-4. Keep the `TWILIO_DEBUG_MODE`-style simulation switch so test environments never send real messages.
+4. Nothing else changes: the simulation mode and the message log are handled by `grm/messaging.py`.
 
 ---
 
-## 6. WhatsApp
+## 7. WhatsApp
 
 Sending WhatsApp messages (through Twilio or Meta directly) requires a **WhatsApp Business sender approved by Meta** and, for messages sent outside a conversation opened by the citizen, **pre-approved message templates**. Until this is done, WhatsApp contacts get an SMS. Once approved, the change is limited to `_send_sms_notification` in `grm/notifications.py` (send to `whatsapp:+229…` with Twilio) — backlog item 14.
 
 ---
 
-## 7. Testing
+## 8. Testing
 
-- Unit tests: [`grm/tests/unit_tests/test_notifications.py`](../src/grm/tests/unit_tests/test_notifications.py) (who is notified, number format, SMS content, appeal, French text without accents).
-- Locally, keep `TWILIO_DEBUG_MODE = True` and read the simulated SMS in the server output.
+- Unit tests: [`grm/tests/unit_tests/test_notifications.py`](../src/grm/tests/unit_tests/test_notifications.py) (who is notified, number format, SMS content, appeal, French text without accents, simulation and log) and the reminder tests of the committee follow-up page.
+- Locally, leave `MESSAGING_MODE` unset and read the simulated messages in the admin (*Outgoing messages*).

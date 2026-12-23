@@ -34,7 +34,7 @@ class SendIssueNotificationTest(TestCase):
 
     def _issue(self, contact, contact_method=PHONE_CHOICE, contact_medium=ALERT_CHOICE, **kwargs):
         issue = IssueFactory(
-            tracking_code="lac286",
+            tracking_code=kwargs.pop("tracking_code", "lac286"),
             contact_medium=contact_medium,
             contact_method=contact_method,
             contact_information="*",
@@ -149,3 +149,57 @@ class NormalizePhoneNumberTest(TestCase):
     def test_empty_values(self):
         assert normalize_phone_number("") == ""
         assert normalize_phone_number(None) == ""
+
+
+@pytest.mark.django_db
+@override_settings(COUNTRY_CALLING_CODE="229", LANGUAGE_CODE="en-us")
+class MessagingLogTest(TestCase):
+    """Every citizen message is logged, with the number masked; simulation mode sends nothing."""
+
+    setUp = SendIssueNotificationTest.setUp
+    tearDown = SendIssueNotificationTest.tearDown
+    _issue = SendIssueNotificationTest._issue
+
+    @override_settings(MESSAGING_MODE="simulation")
+    @patch("grm.notifications.send_mail_notification")
+    @patch("grm.notifications.send_sms")
+    def test_simulation_sends_nothing_and_logs(self, mock_sms, mock_mail):
+        from issues.models import OutgoingMessage
+
+        sms_issue = self._issue("01 97 12 34 56")
+        mail_issue = self._issue(
+            "citizen@example.com", contact_method=EMAIL_CHOICE, administrative_region=sms_issue.administrative_region,
+            tracking_code="lac287",
+        )
+
+        assert send_issue_notification(sms_issue, "created") is True
+        assert send_issue_notification(mail_issue, "created") is True
+
+        mock_sms.assert_not_called()
+        mock_mail.assert_not_called()
+        sms_log = OutgoingMessage.objects.get(issue=sms_issue)
+        assert (sms_log.status, sms_log.channel, sms_log.kind, sms_log.notification_type) == (
+            OutgoingMessage.SIMULATED, OutgoingMessage.SMS, OutgoingMessage.CITIZEN_NOTIFICATION, "created"
+        )
+        assert sms_log.recipient == "+22901••••••56" and "12 34" not in sms_log.recipient
+        assert OutgoingMessage.objects.get(issue=mail_issue).recipient == "c•••@example.com"
+
+    @patch("grm.notifications.send_sms")
+    def test_live_sent_and_logged(self, mock_sms):
+        from issues.models import OutgoingMessage
+
+        issue = self._issue("01 97 12 34 56")
+        send_issue_notification(issue, "created")
+
+        mock_sms.assert_called_once()
+        assert mock_sms.call_args.kwargs["to"] == "+2290197123456"
+        assert OutgoingMessage.objects.get(issue=issue).status == OutgoingMessage.SENT
+
+    @patch("grm.notifications.send_sms", side_effect=Exception("provider down"))
+    def test_live_failure_logged(self, _mock_sms):
+        from issues.models import OutgoingMessage
+
+        issue = self._issue("01 97 12 34 56")
+        assert send_issue_notification(issue, "created") is False
+        log = OutgoingMessage.objects.get(issue=issue)
+        assert log.status == OutgoingMessage.FAILED and "provider down" in log.error

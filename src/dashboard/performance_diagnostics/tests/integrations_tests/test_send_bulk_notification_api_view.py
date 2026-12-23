@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+from django.test import override_settings
 from django.urls import reverse
 
 from authentication.factories import (
@@ -8,10 +9,11 @@ from authentication.factories import (
     UserFactory,
 )
 from grm.tests.base import DashboardTestCase
+from issues.models import OutgoingMessage
 
 
 class SendBulkNotificationAPIViewTest(DashboardTestCase):
-    """Tests for SendBulkNotificationAPIView (AJAX endpoint to send bulk notifications)."""
+    """Reminders to inactive accounts: by SMS only, simulated unless MESSAGING_MODE is live, logged."""
 
     def setUp(self):
         super().setUp()
@@ -20,329 +22,128 @@ class SendBulkNotificationAPIViewTest(DashboardTestCase):
         self.url = reverse("dashboard:performance_diagnostics:api_send_bulk_notification")
         self.content_type = "application/json"
 
-        # Create test users
-        self.user_with_email = UserFactory(phone_number="", first_name="John", last_name="Doe")
-        GovernmentWorkerFactory(user=self.user_with_email, administrative_region=self.root_region)
+        self.committee = UserFactory(phone_number="97000001")
+        GovernmentWorkerFactory(user=self.committee, administrative_region=self.root_region)
+        self.facilitator = UserFactory(phone_number="0197000002")
+        FacilitatorFactory(user=self.facilitator, administrative_region=self.root_region)
+        self.no_phone = UserFactory(phone_number="")
+        GovernmentWorkerFactory(user=self.no_phone, administrative_region=self.root_region)
 
-        self.user_with_phone = UserFactory()
-        FacilitatorFactory(user=self.user_with_phone, administrative_region=self.root_region)
+    def send(self, user_ids, message="Please check your assigned issues.", user=None, **extra):
+        data = {"user_ids": user_ids, "notification_type": "sms", "message": message, **extra}
+        return self.post(self.url, data=data, user=user or self.manager, ajax=True)
 
-        self.user_with_both = UserFactory()
-        GovernmentWorkerFactory(user=self.user_with_both, administrative_region=self.root_region)
-
-        self.user_no_contact = UserFactory(
-            email="",
-            phone_number="",
-        )
-
-    @patch('dashboard.services.send_mail_notification')
-    def test_send_email_notifications_success(self, mock_send_mail):
-        """API should successfully send email notifications to users with email addresses."""
-        mock_send_mail.return_value = None  # Simulate successful email send
-
-        data = {
-            'user_ids': [self.user_with_email.id, self.user_with_both.id],
-            'notification_type': 'email',
-            'message': 'Please check your assigned issues.',
-        }
-
-        resp = self.post(self.url, data=data, user=self.manager, ajax=True)
+    @patch("dashboard.services.send_sms")
+    def test_sms_sent_and_logged(self, mock_send_sms):
+        resp = self.send([self.committee.id, self.facilitator.id])
 
         assert resp.status_code == 200
-        response_data = resp.json()
-
-        assert 'msg' in response_data
-        assert mock_send_mail.call_count == 2
-
-    @patch('dashboard.services.send_sms')
-    def test_send_sms_notifications_success(self, mock_send_sms):
-        """API should successfully send SMS notifications to users with phone numbers."""
-        mock_send_sms.return_value = None  # Simulate successful SMS send
-
-        data = {
-            'user_ids': [self.user_with_phone.id, self.user_with_both.id],
-            'notification_type': 'sms',
-            'message': 'Please check your assigned issues.',
-        }
-
-        resp = self.post(self.url, data=data, user=self.manager, ajax=True)
-
-        assert resp.status_code == 200
-        response_data = resp.json()
-
-        assert 'msg' in response_data
         assert mock_send_sms.call_count == 2
+        logs = OutgoingMessage.objects.filter(kind=OutgoingMessage.COMMITTEE_REMINDER)
+        assert sorted(logs.values_list("status", flat=True)) == ["sent", "sent"]
+        assert set(logs.values_list("sent_by", flat=True)) == {self.manager.id}
+        assert "sent successfully" in resp.json()["msg"]
 
-    @patch('dashboard.services.send_mail_notification')
-    @patch('dashboard.services.send_sms')
-    def test_send_both_email_and_sms(self, mock_send_sms, mock_send_mail):
-        """API should send both email and SMS when notification_type is 'email_and_sms'."""
-        mock_send_mail.return_value = None
-        mock_send_sms.return_value = None
-
-        data = {
-            'user_ids': [self.user_with_both.id],
-            'notification_type': 'email_and_sms',
-            'message': 'Please check your assigned issues.',
-        }
-
-        resp = self.post(self.url, data=data, user=self.manager, ajax=True)
+    @override_settings(MESSAGING_MODE="simulation")
+    @patch("dashboard.services.send_sms")
+    def test_simulation_sends_nothing_and_says_so(self, mock_send_sms):
+        resp = self.send([self.committee.id, self.facilitator.id, self.no_phone.id])
 
         assert resp.status_code == 200
-        response_data = resp.json()
+        mock_send_sms.assert_not_called()
+        msg = resp.json()["msg"]
+        assert "Simulation mode: no SMS was sent" in msg and "2 reminder(s)" in msg and "1 user(s) skipped" in msg
+        statuses = sorted(OutgoingMessage.objects.values_list("status", flat=True))
+        assert statuses == ["simulated", "simulated", "skipped"]
 
-        assert 'msg' in response_data
-        assert mock_send_mail.call_count == 1
+    @patch("dashboard.services.send_sms")
+    def test_account_without_phone_skipped(self, mock_send_sms):
+        resp = self.send([self.committee.id, self.no_phone.id])
+
+        assert resp.status_code == 200
         assert mock_send_sms.call_count == 1
+        assert OutgoingMessage.objects.get(recipient_user=self.no_phone).status == OutgoingMessage.SKIPPED
 
-    @patch('dashboard.services.send_mail_notification')
-    def test_skip_users_without_email(self, mock_send_mail):
-        """API should skip users without email addresses when sending emails."""
-        mock_send_mail.return_value = None
+    @patch("dashboard.services.send_sms")
+    def test_all_accounts_without_phone(self, mock_send_sms):
+        resp = self.send([self.no_phone.id])
 
-        data = {
-            'user_ids': [self.user_with_email.id, self.user_no_contact.id],  # Second user has no email
-            'notification_type': 'email',
-            'message': 'Test message',
-        }
-
-        resp = self.post(self.url, data=data, user=self.manager, ajax=True)
-
-        assert resp.status_code == 200
-        # Should only send 1 email (to user_with_email)
-        assert mock_send_mail.call_count == 1
-
-    @patch('dashboard.services.send_sms')
-    def test_skip_users_without_phone(self, mock_send_sms):
-        """API should skip users without phone numbers when sending SMS."""
-        mock_send_sms.return_value = None
-
-        data = {
-            'user_ids': [self.user_with_phone.id, self.user_with_email.id],  # Second user has no phone
-            'notification_type': 'sms',
-            'message': 'Test message',
-        }
-
-        resp = self.post(self.url, data=data, user=self.manager, ajax=True)
-
-        assert resp.status_code == 200
-        # Should only send 1 SMS (to user_with_phone)
-        assert mock_send_sms.call_count == 1
-
-    @patch('dashboard.services.send_mail_notification')
-    def test_email_send_failure(self, mock_send_mail):
-        """API should handle email send failures gracefully."""
-        mock_send_mail.side_effect = Exception("SMTP connection failed")
-
-        data = {'user_ids': [self.user_with_email.id], 'notification_type': 'email', 'message': 'Test message'}
-
-        resp = self.post(self.url, data=data, user=self.manager, ajax=True)
-
-        # Should return error but not crash
         assert resp.status_code == 400
-        response_data = resp.json()
-        assert 'msg' in response_data
+        mock_send_sms.assert_not_called()
 
-    @patch('dashboard.services.send_sms')
-    def test_sms_send_failure(self, mock_send_sms):
-        """API should handle SMS send failures gracefully."""
+    @patch("dashboard.services.send_sms")
+    def test_provider_failure_logged(self, mock_send_sms):
         mock_send_sms.side_effect = Exception("Twilio API error")
 
-        data = {'user_ids': [self.user_with_phone.id], 'notification_type': 'sms', 'message': 'Test message'}
+        resp = self.send([self.committee.id])
 
-        resp = self.post(self.url, data=data, user=self.manager, ajax=True)
-
-        # Should return error but not crash
         assert resp.status_code == 400
-        response_data = resp.json()
-        assert 'msg' in response_data
+        log = OutgoingMessage.objects.get()
+        assert log.status == OutgoingMessage.FAILED and "Twilio API error" in log.error
 
-    @patch('dashboard.services.send_mail_notification')
-    def test_partial_success_with_failures(self, mock_send_mail):
-        """API should report partial success when some notifications fail."""
-        # First call succeeds, second call fails
-        mock_send_mail.side_effect = [None, Exception("Failed")]
+    @patch("dashboard.services.send_sms")
+    def test_partial_failure(self, mock_send_sms):
+        mock_send_sms.side_effect = [None, Exception("SMS failed")]
 
-        data = {
-            'user_ids': [self.user_with_email.id, self.user_with_both.id],
-            'notification_type': 'email',
-            'message': 'Test message',
-        }
-
-        resp = self.post(self.url, data=data, user=self.manager, ajax=True)
+        resp = self.send([self.committee.id, self.facilitator.id])
 
         assert resp.status_code == 200
-        response_data = resp.json()
-        assert 'msg' in response_data
-        # Should indicate partial success
+        assert "1 notification(s) failed" in resp.json()["msg"]
+
+    @patch("dashboard.services.send_sms")
+    def test_message_limited_to_one_sms(self, mock_send_sms):
+        self.send([self.committee.id], message="A" * 300)
+
+        assert len(mock_send_sms.call_args.kwargs["body"]) == 160
+
+    @patch("dashboard.services.send_sms")
+    def test_number_in_international_format(self, mock_send_sms):
+        self.send([self.committee.id])
+
+        assert mock_send_sms.call_args.kwargs["to"].startswith("+229")
+
+    @patch("dashboard.services.send_sms")
+    def test_email_no_longer_offered(self, mock_send_sms):
+        for channel in ("email", "email_and_sms", "invalid_type"):
+            resp = self.send([self.committee.id], notification_type=channel)
+            assert resp.status_code == 400
+        mock_send_sms.assert_not_called()
 
     def test_empty_user_ids_returns_error(self):
-        """API should return error when no user IDs provided."""
-        data = {'user_ids': [], 'notification_type': 'email', 'message': 'Test message'}
-
-        resp = self.post(self.url, data=data, user=self.manager, ajax=True)
-
-        assert resp.status_code == 400
-        response_data = resp.json()
-        assert 'msg' in response_data
-
-    def test_invalid_notification_type(self):
-        """API should return error for invalid notification type."""
-        data = {'user_ids': [self.user_with_email.id], 'notification_type': 'invalid_type', 'message': 'Test message'}
-
-        resp = self.post(self.url, data=data, user=self.manager, ajax=True)
-
-        assert resp.status_code == 400
-        response_data = resp.json()
-        assert 'msg' in response_data
+        assert self.send([]).status_code == 400
 
     def test_empty_message_returns_error(self):
-        """API should return error when message is empty."""
-        data = {'user_ids': [self.user_with_email.id], 'notification_type': 'email', 'message': ''}
-
-        resp = self.post(self.url, data=data, user=self.manager, ajax=True)
-
-        assert resp.status_code == 400
-        response_data = resp.json()
-        assert 'msg' in response_data
-
-    def test_whitespace_only_message_returns_error(self):
-        """API should return error when message contains only whitespace."""
-        data = {'user_ids': [self.user_with_email.id], 'notification_type': 'email', 'message': '   \n\t   '}
-
-        resp = self.post(self.url, data=data, user=self.manager, ajax=True)
-
-        assert resp.status_code == 400
-        response_data = resp.json()
-        assert 'msg' in response_data
-
-    @patch('dashboard.services.send_mail_notification')
-    @patch('dashboard.services.send_sms')
-    def test_all_users_skipped_no_contact_info(self, mock_send_sms, mock_send_mail):
-        """API should return error when all users lack required contact information."""
-        data = {'user_ids': [self.user_no_contact.id], 'notification_type': 'email', 'message': 'Test message'}
-
-        resp = self.post(self.url, data=data, user=self.manager, ajax=True)
-
-        assert resp.status_code == 400
-        response_data = resp.json()
-        assert 'msg' in response_data
-        # Should not call send functions
-        assert mock_send_mail.call_count == 0
-        assert mock_send_sms.call_count == 0
-
-    @patch('dashboard.services.send_sms')
-    def test_sms_message_truncation(self, mock_send_sms):
-        """API should truncate SMS messages to 160 characters."""
-        mock_send_sms.return_value = None
-
-        long_message = 'A' * 200  # 200 character message
-
-        data = {'user_ids': [self.user_with_phone.id], 'notification_type': 'sms', 'message': long_message}
-
-        resp = self.post(self.url, data=data, user=self.manager, ajax=True)
-
-        assert resp.status_code == 200
-        # Verify SMS was sent with truncated message
-        assert mock_send_sms.called
-        call_args = mock_send_sms.call_args
-        sent_message = call_args.kwargs['body']
-        assert len(sent_message) <= 160
+        assert self.send([self.committee.id], message="").status_code == 400
+        assert self.send([self.committee.id], message="   \n\t   ").status_code == 400
 
     def test_invalid_json_returns_error(self):
-        """API should return error for invalid JSON in request body."""
-        resp = self.client.post(
-            self.url, data='invalid json{', content_type='application/json', HTTP_X_REQUESTED_WITH='XMLHttpRequest'
-        )
         self.client.force_login(self.manager)
-
         resp = self.client.post(
-            self.url, data='invalid json{', content_type='application/json', HTTP_X_REQUESTED_WITH='XMLHttpRequest'
+            self.url, data="invalid json{", content_type="application/json", HTTP_X_REQUESTED_WITH="XMLHttpRequest"
         )
-
         assert resp.status_code == 400
 
-    def test_access_denied_for_non_manager(self):
-        """Non-GRM Manager should be forbidden from sending notifications."""
-        data = {'user_ids': [self.user_with_email.id], 'notification_type': 'email', 'message': 'Test message'}
-
-        resp = self.post(self.url, data=data, user=self.normal_user, ajax=True)
-        assert resp.status_code == 403
-
-    def test_non_ajax_request_returns_404(self):
-        """Non-AJAX requests should return 404."""
-        data = {'user_ids': [self.user_with_email.id], 'notification_type': 'email', 'message': 'Test message'}
-
-        resp = self.post(self.url, data=data, user=self.manager, ajax=False)
-        assert resp.status_code == 404
-
-    def test_post_forbidden_for_unauthenticated(self):
-        """
-        Requests without authentication should be rejected.
-        The mixin used returns 404 for unauthenticated AJAX calls.
-        """
-        data = {'user_ids': [self.user_with_email.id], 'notification_type': 'email', 'message': 'Test message'}
-
-        resp = self.post(self.url, data=data, authorized=False, ajax=True)
-        assert resp.status_code == 404
-
-    @patch('dashboard.services.send_mail_notification')
-    @patch('dashboard.services.send_sms')
-    def test_mixed_success_and_skip(self, mock_send_sms, mock_send_mail):
-        """API should handle mixed scenarios: some sent, some skipped."""
-        mock_send_mail.return_value = None
-        mock_send_sms.return_value = None
-
-        data = {
-            'user_ids': [
-                self.user_with_both.id,  # Has both
-                self.user_with_email.id,  # Has email only
-                self.user_no_contact.id,  # Has neither
-            ],
-            'notification_type': 'email_and_sms',
-            'message': 'Test message',
-        }
-
-        resp = self.post(self.url, data=data, user=self.manager, ajax=True)
+    @patch("dashboard.services.send_sms")
+    def test_non_existent_user_ids_ignored(self, mock_send_sms):
+        resp = self.send([self.committee.id, 99999])
 
         assert resp.status_code == 200
-        response_data = resp.json()
-        assert 'msg' in response_data
-
-        # Should send 2 emails (user_with_both, user_with_email)
-        # Should send 1 SMS (user_with_both)
-        assert mock_send_mail.call_count == 2
         assert mock_send_sms.call_count == 1
 
-    @patch('dashboard.services.send_mail_notification')
-    def test_non_existent_user_ids_handled_gracefully(self, mock_send_mail):
-        """API should handle non-existent user IDs without crashing."""
-        mock_send_mail.return_value = None
+    @patch("dashboard.services.send_sms")
+    def test_special_characters_in_message(self, mock_send_sms):
+        message = "Bonjour ! Vérifiez vos plaintes : @#$%^&*()"
+        self.send([self.committee.id], message=message)
 
-        data = {
-            'user_ids': [99999, self.user_with_email.id, 88888],
-            'notification_type': 'email',
-            'message': 'Test message',
-        }
+        assert mock_send_sms.call_args.kwargs["body"] == message
 
-        self.post(self.url, data=data, user=self.manager, ajax=True)
+    def test_access_denied_for_non_manager(self):
+        assert self.send([self.committee.id], user=self.normal_user).status_code == 403
 
-        # Should only send to the one valid user
-        assert mock_send_mail.call_count == 1
+    def test_non_ajax_request_returns_404(self):
+        data = {"user_ids": [self.committee.id], "notification_type": "sms", "message": "Test"}
+        assert self.post(self.url, data=data, user=self.manager, ajax=False).status_code == 404
 
-    @patch('dashboard.services.send_mail_notification')
-    def test_special_characters_in_message(self, mock_send_mail):
-        """API should handle special characters in message correctly."""
-        mock_send_mail.return_value = None
-
-        special_message = "Hello! This message has: <html>, &quot;quotes&quot;, and émojis 🎉"
-
-        data = {'user_ids': [self.user_with_email.id], 'notification_type': 'email', 'message': special_message}
-
-        resp = self.post(self.url, data=data, user=self.manager, ajax=True)
-
-        assert resp.status_code == 200
-        assert mock_send_mail.called
-        # Verify the message was sent with special characters intact
-        call_args = mock_send_mail.call_args
-        assert call_args.kwargs['message'] == special_message
+    def test_post_forbidden_for_unauthenticated(self):
+        data = {"user_ids": [self.committee.id], "notification_type": "sms", "message": "Test"}
+        assert self.post(self.url, data=data, authorized=False, ajax=True).status_code == 404

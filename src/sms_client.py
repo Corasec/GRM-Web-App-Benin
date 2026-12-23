@@ -1,20 +1,11 @@
 from django.conf import settings
-from twilio.rest import Client
-
-TWILIO_ACCOUNT_SID = settings.TWILIO_ACCOUNT_SID
-TWILIO_AUTH_TOKEN = settings.TWILIO_AUTH_TOKEN
-TWILIO_FROM_NUMBER = settings.TWILIO_FROM_NUMBER
-
-client = Client(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
 
 
-def send_sms(to, from_=TWILIO_FROM_NUMBER, body=None):
-    if getattr(settings, 'TWILIO_DEBUG_MODE', False):
-        print("--- SMS SIMULATION ---")
-        print(f"To: {to}\nMessage: {body}")
-        print("-----------------------")
-        return None
+def send_sms(to, from_=None, body=None):
+    """Send one SMS through Twilio. Only called in live mode (see grm/messaging.py)."""
+    from twilio.rest import Client
 
-    client.messages.create(to=to, from_=from_, body=body)
-
-    # print(message.sid)
+    if not (settings.TWILIO_ACCOUNT_SID and settings.TWILIO_AUTH_TOKEN and settings.TWILIO_FROM_NUMBER):
+        raise RuntimeError("SMS provider not configured (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER)")
+    client = Client(settings.TWILIO_ACCOUNT_SID, settings.TWILIO_AUTH_TOKEN)
+    client.messages.create(to=to, from_=from_ or settings.TWILIO_FROM_NUMBER, body=body)

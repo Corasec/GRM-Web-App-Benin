@@ -49,6 +49,7 @@ from dashboard.models import (
     StatusBottleneckMetrics,
 )
 from dashboard.services import NotificationService
+from grm import messaging
 from dashboard.user_management.constants import (
     CASE_MANAGER_DISPLAY,
     FACILITATOR_DISPLAY,
@@ -76,6 +77,7 @@ class PerformanceDiagnosticsView(PageMixin, SupervisionPermissionMixin, generic.
         available_categories = IssueCategory.objects.filter(issues__confirmed=True).distinct().order_by('name')
 
         context['form'] = SearchIssueForm()
+        context['messaging_live'] = messaging.is_live()
         context['available_categories'] = available_categories
         context['period_choices'] = PERIOD_CHOICES
 
@@ -681,14 +683,13 @@ class SendBulkNotificationAPIView(SupervisionAndAJAXMixin, generic.View):
         try:
             data = json.loads(request.body)
             user_ids = data.get('user_ids', [])
-            notification_type = data.get('notification_type', 'email')
             message = data.get('message', '').strip()
 
-            # Validate inputs
+            # Validate inputs (the committees have no real mailbox: reminders go by SMS only)
             if not user_ids:
                 msg = _('No users selected')
 
-            if notification_type not in ['email', 'sms', 'email_and_sms']:
+            if data.get('notification_type', 'sms') != 'sms':
                 msg = _('Invalid notification type')
 
             if not message:
@@ -701,51 +702,28 @@ class SendBulkNotificationAPIView(SupervisionAndAJAXMixin, generic.View):
                 }
                 return JsonResponse(context, status=status)
 
-            # Send notifications
             results = NotificationService.send_bulk_notifications(
-                user_ids=user_ids,
-                notification_type=notification_type,
-                message=message,
+                user_ids=user_ids, message=message, sent_by=request.user
             )
 
-            # Build response message
-            if results.get('success_email', 0) > 0 or results.get('success_sms', 0) > 0:
-                if notification_type == 'email':
-                    success_msg = _('%(count)d email(s) sent successfully') % {'count': results['success_email']}
-                elif notification_type == 'sms':
-                    success_msg = _('%(count)d SMS message(s) sent successfully') % {'count': results['success_sms']}
-                else:  # email_and_sms
-                    success_msg = _('%(email_count)d email(s) and %(count)d SMS message(s) sent successfully') % {
-                        'email_count': results['success_email'],
-                        'count': results['success_sms'],
-                    }
-
-                additional_info = []
-                if results.get('skipped', 0) > 0:
-                    additional_info.append(
-                        _('%(count)d user(s) skipped (missing contact info)') % {'count': results['skipped']}
-                    )
-                if results.get('failed', 0) > 0:
-                    additional_info.append(_('%(count)d notification(s) failed') % {'count': results['failed']})
-
-                if additional_info:
-                    success_msg += '. ' + '. '.join(additional_info)
-
-                level = messages.SUCCESS
-                extra_tags = "success"
-                status = 200
-                msg = success_msg
-
+            if results['simulated']:
+                parts = [_(
+                    "Simulation mode: no SMS was sent. %(count)d reminder(s) recorded in the message log."
+                ) % {'count': results['simulated']}]
+            elif results['sent']:
+                parts = [_('%(count)d SMS message(s) sent successfully') % {'count': results['sent']}]
             else:
-                error_msg = _('No notifications were sent')
-                if results.get('skipped', 0) > 0:
-                    error_msg += '. ' + _('%(count)d user(s) have no contact information') % {
-                        'count': results['skipped']
-                    }
-                if results.get('failed', 0) > 0:
-                    error_msg += '. ' + _('%(count)d notification(s) failed') % {'count': results['failed']}
+                parts = [_('No notifications were sent')]
+            if results['skipped']:
+                parts.append(_('%(count)d user(s) skipped (missing contact info)') % {'count': results['skipped']})
+            if results['failed']:
+                parts.append(_('%(count)d notification(s) failed') % {'count': results['failed']})
+            msg = '. '.join(str(part).rstrip('.') for part in parts) + '.'
 
-                msg = error_msg
+            if results['simulated'] or results['sent']:
+                level, extra_tags, status = (
+                    (messages.WARNING, "warning", 200) if results['simulated'] else (messages.SUCCESS, "success", 200)
+                )
 
         except json.JSONDecodeError:
             msg = _('Invalid request data')

@@ -625,7 +625,7 @@ msgstr "%(count)d courriel(s) envoyés avec succès"
 #: dashboard/performance_diagnostics/views.py:701
 #, python-format
 msgid "%(count)d SMS message(s) sent successfully"
-msgstr "%(count)d SMS envoyés avec succès"
+msgstr "%(count)d SMS envoyé(s)"
 
 #: dashboard/performance_diagnostics/views.py:703
 #, python-format
@@ -635,14 +635,13 @@ msgstr "%(email_count)d courriels et %(count)d SMS ont été envoyés avec succ�
 #: dashboard/performance_diagnostics/views.py:711
 #, python-format
 msgid "%(count)d user(s) skipped (missing contact info)"
-msgstr ""
-"%(count)d utilisateur(s) ignoré(s) (informations de contact manquantes)"
+msgstr "%(count)d compte(s) ignoré(s) (sans numéro de téléphone)"
 
 #: dashboard/performance_diagnostics/views.py:714
 #: dashboard/performance_diagnostics/views.py:731
 #, python-format
 msgid "%(count)d notification(s) failed"
-msgstr "%(count)d notification(s) a/ont échoué"
+msgstr "%(count)d envoi(s) échoué(s)"
 
 #: dashboard/performance_diagnostics/views.py:725
 msgid "No notifications were sent"
@@ -3896,3 +3895,75 @@ msgstr "Seuls des villages (localités sans subdivision) peuvent être sélectio
 
 msgid "Villages the facilitator works in. They are offered on the mobile app when reporting an issue."
 msgstr "Villages où intervient le facilitateur. Ils lui sont proposés dans l'application mobile lors de l'enregistrement d'une plainte."
+
+msgid "Simulation mode: no SMS was sent. %(count)d reminder(s) recorded in the message log."
+msgstr "Mode simulation : aucun SMS n'a été envoyé. %(count)d relance(s) enregistrée(s) dans le journal des messages."
+
+msgid "Simulation mode: no SMS will be sent. The reminders are only recorded in the message log; sending is activated once validated in the field."
+msgstr "Mode simulation : aucun SMS ne sera envoyé. Les relances sont seulement enregistrées dans le journal des messages ; l'envoi sera activé après validation sur le terrain."
+
+msgid "Reminder sent by SMS to the phone number of each account."
+msgstr "Relance envoyée par SMS au numéro de téléphone de chaque compte."
+
+msgid "one SMS"
+msgstr "un SMS"
+
+msgid "E-mail"
+msgstr "E-mail"
+
+msgid "Citizen notification"
+msgstr "Avis au citoyen"
+
+msgid "Committee reminder"
+msgstr "Relance d'un comité"
+
+msgid "Configuration test"
+msgstr "Test de configuration"
+
+msgid "Simulated (not sent)"
+msgstr "Simulé (non envoyé)"
+
+msgid "Sent"
+msgstr "Envoyé"
+
+msgid "Failed"
+msgstr "Échoué"
+
+msgid "Skipped (no contact)"
+msgstr "Ignoré (pas de contact)"
+
+msgid "channel"
+msgstr "canal"
+
+msgid "type"
+msgstr "type"
+
+msgid "event"
+msgstr "événement"
+
+msgid "status"
+msgstr "statut"
+
+msgid "recipient"
+msgstr "destinataire"
+
+msgid "recipient account"
+msgstr "compte destinataire"
+
+msgid "subject"
+msgstr "objet"
+
+msgid "message"
+msgstr "message"
+
+msgid "error"
+msgstr "erreur"
+
+msgid "sent by"
+msgstr "envoyé par"
+
+msgid "Outgoing message"
+msgstr "Message envoyé"
+
+msgid "Outgoing messages"
+msgstr "Messages envoyés"

@@ -152,35 +152,26 @@
 					</button>
 				</div>
 				<div class="modal-body">
-					<form id="notification-form">
-						<div class="form-group">
-							<label for="notification-type">
-								{% translate "Notification Method" %}
-								<span class="text-danger">*</span>
-							</label>
-							<select id="notification-type" class="form-control" required>
-								<option value="email">{% translate "Email" %}</option>
-								<option value="sms">{% translate "SMS" %}</option>
-								<option value="email_and_sms">{% translate "Email & SMS" %}</option>
-							</select>
-							<small class="form-text text-muted">
-								{% translate "Choose how you want to notify the selected users" %}
-							</small>
+					{% if not messaging_live %}
+						<div class="alert alert-warning" id="messaging-simulation">
+							<i class="fas fa-flask mr-1"></i>
+							{% translate "Simulation mode: no SMS will be sent. The reminders are only recorded in the message log; sending is activated once validated in the field." %}
 						</div>
+					{% endif %}
+					<form id="notification-form">
+						{# The committees have no real mailbox: reminders go by SMS only. #}
+						<input type="hidden" id="notification-type" value="sms">
+						<p class="mb-2"><i class="fas fa-sms mr-1"></i>{% translate "Reminder sent by SMS to the phone number of each account." %}</p>
 
 						<div class="form-group">
 							<label for="reminder-message">
 								{% translate "Message" %}
 								<span class="text-danger">*</span>
 							</label>
-							<textarea id="reminder-message" class="form-control" rows="6" maxlength="500" required
+							<textarea id="reminder-message" class="form-control" rows="4" maxlength="160" required
 									  placeholder="{% translate 'Enter your reminder message here...' %}"></textarea>
 							<small class="form-text text-muted">
-								<span id="char-count">0</span> / 500 {% translate "characters" %}
-								<span id="sms-warning" class="text-warning ml-2" style="display: none;">
-								<i class="fas fa-exclamation-triangle"></i>
-								{% translate "SMS messages will be truncated to 160 characters" %}
-							</span>
+								<span id="char-count">0</span> / 160 {% translate "characters" %} ({% translate "one SMS" %})
 							</small>
 						</div>
 
@@ -908,20 +899,6 @@
             $('#users-list-content').html(html);
         }
 
-        // Update notification type
-        $('#notification-type').on('change', function () {
-            const type = $(this).val();
-
-            // Show SMS warning if SMS is selected
-            if (type === 'sms' || type === 'email_and_sms') {
-                $('#sms-warning').show();
-            } else {
-                $('#sms-warning').hide();
-            }
-
-            // Reload users list
-            loadSelectedUsersInfo();
-        });
 
         // Character count
         $('#reminder-message').on('input', function () {
@@ -948,15 +925,7 @@
                 return
             }
 
-            const notificationType = $('#notification-type').val();
-            let typeLabel = '{{ _("Email")|escapejs }}'
-            if (notificationType === 'sms') {
-                typeLabel = '{{ _("SMS")|escapejs }}';
-            } else if (notificationType === 'email_and_sms') {
-                typeLabel = '{{ _("Email & SMS")|escapejs }}';
-            }
-
-            $('#confirm-method').text(typeLabel);
+            $('#confirm-method').text('{{ _("SMS")|escapejs }}');
             $('#confirm-count').text(selectedUserIds.size);
 
             // Hide notification modal and show confirmation
@@ -995,7 +964,7 @@
                 error: function (xhr) {
                     $('#confirmationModal').modal('hide');
                     if (xhr.responseJSON && xhr.responseJSON.msg) {
-                        showPopupMessage(responseJSON)
+                        showPopupMessage(xhr.responseJSON);
                     } else {
                         let errorMessage = '{{ _("Failed to send notifications")|escapejs }}';
                         showPopupMessage({'msg': createHtmlAlert(errorMessage)});
@@ -1007,9 +976,7 @@
 
                     $('#notification-form')[0].reset();
                     $('#char-count').text('0');
-                    $('#sms-warning').hide();
                     $('#selectedUsersList').collapse('hide');
-                    $('#notification-type').val('email').trigger('change');
                 }
             });
         });
