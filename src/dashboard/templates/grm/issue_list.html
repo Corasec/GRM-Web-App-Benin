@@ -7,7 +7,7 @@
 				{{ issue.internal_code }}
 			</a>
 		</td>
-		<td>{{ issue.tracking_code }} {{ issue.id }}</td>
+		<td>{{ issue.tracking_code }}</td>
 		<td>
 			{% if issue.is_sensitive %}
 				<em class="text-muted">{% translate 'Confidential content' %}</em>
@@ -32,7 +32,9 @@
 		</td>
 	</tr>
 	{% empty %}
-	<td class="text-center" colspan="8">
-		{% translate 'No issues found' %}
-	</td>
+	<tr>
+		<td class="text-center" colspan="8">
+			{% translate 'No issues found' %}
+		</td>
+	</tr>
 {% endfor %}

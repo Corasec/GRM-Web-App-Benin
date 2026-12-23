@@ -77,3 +77,44 @@ def is_overdue(issue, today=None):
     if deadline is None:
         return False
     return (today or timezone.localdate()) > deadline
+
+
+def _latest_overdue_reception(days: int, today: date) -> date:
+    """Latest reception date whose deadline (``days`` working days later) is before ``today``."""
+    reception = today - timedelta(days=1)
+    while add_working_days(reception, days) >= today:
+        reception -= timedelta(days=1)
+    return reception
+
+
+def filter_overdue(queryset, today=None):
+    """
+    Issues of ``queryset`` that are overdue, computed in SQL with the same rule as ``is_overdue``:
+    open, with a processing time (category, else the department of the assignee's committee), and
+    whose deadline counted from the reception (creation or last escalation) is past.
+    """
+    from django.db.models import Case, F, Q, When
+    from django.db.models.functions import Coalesce, Greatest, TruncDate
+
+    from issues.models import IssueCategory, IssueDepartment
+
+    today = today or timezone.localdate()
+    durations = set(IssueCategory.objects.filter(processing_days__gt=0).values_list("processing_days", flat=True))
+    durations |= set(IssueDepartment.objects.filter(processing_days__gt=0).values_list("processing_days", flat=True))
+    if not durations:
+        return queryset.none()
+
+    queryset = queryset.annotate(
+        _processing_days=Case(
+            When(category__processing_days__gt=0, then=F("category__processing_days")),
+            default=F("assignee__governmentworker__department__processing_days"),
+        ),
+        _reception=TruncDate(
+            Greatest("created_date", Coalesce("escalated_date", "created_date")),
+            tzinfo=timezone.get_current_timezone(),
+        ),
+    )
+    late = Q()
+    for days in sorted(durations):
+        late |= Q(_processing_days=days, _reception__lte=_latest_overdue_reception(days, today))
+    return queryset.filter(late).exclude(status__final_status=True).exclude(status__rejected_status=True)
