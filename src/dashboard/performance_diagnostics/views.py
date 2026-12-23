@@ -39,8 +39,8 @@ from dashboard.grm.forms import SearchIssueForm
 from dashboard.mixins import (
     DataTableMixin,
     PageMixin,
-    UserManagementAndAJAXMixin,
-    UserManagementPermissionMixin,
+    SupervisionAndAJAXMixin,
+    SupervisionPermissionMixin,
 )
 from dashboard.models import (
     PerformanceMetrics,
@@ -55,10 +55,10 @@ from dashboard.user_management.constants import (
 from issues.models import AdministrativeRegion, Issue, IssueCategory, IssueStatus
 
 
-class PerformanceDiagnosticsView(PageMixin, UserManagementPermissionMixin, generic.TemplateView):
+class PerformanceDiagnosticsView(PageMixin, SupervisionPermissionMixin, generic.TemplateView):
     """
     Main performance diagnostics dashboard view.
-    Only accessible by GRM Managers.
+    Only accessible by GRM Managers and supervisors.
     """
 
     template_name = "performance_diagnostics/dashboard.html"
@@ -81,7 +81,7 @@ class PerformanceDiagnosticsView(PageMixin, UserManagementPermissionMixin, gener
         return context
 
 
-class PerformanceMetricsAPIView(UserManagementAndAJAXMixin, generic.View):
+class PerformanceMetricsAPIView(SupervisionAndAJAXMixin, generic.View):
     """
     AJAX endpoint to fetch KPI metrics based on filters.
     Returns HTML fragment for HTMX to render.
@@ -142,7 +142,7 @@ class PerformanceMetricsAPIView(UserManagementAndAJAXMixin, generic.View):
             return None
 
 
-class StatusBottleneckMetricsAPIView(UserManagementAndAJAXMixin, generic.View):
+class StatusBottleneckMetricsAPIView(SupervisionAndAJAXMixin, generic.View):
     """
     AJAX endpoint to fetch Status Bottleneck table fragment based on filters.
 
@@ -294,7 +294,7 @@ class StatusBottleneckMetricsAPIView(UserManagementAndAJAXMixin, generic.View):
             return None
 
 
-class RegionPerformanceAPIView(UserManagementAndAJAXMixin, DataTableMixin, generic.View):
+class RegionPerformanceAPIView(SupervisionAndAJAXMixin, DataTableMixin, generic.View):
     """
     AJAX endpoint that returns JSON for DataTables.
     Accepts filters: period, category, administrative_region.
@@ -418,7 +418,7 @@ class RegionPerformanceAPIView(UserManagementAndAJAXMixin, DataTableMixin, gener
         }
 
 
-class InactiveUsersAPIView(UserManagementAndAJAXMixin, DataTableMixin, generic.View):
+class InactiveUsersAPIView(SupervisionAndAJAXMixin, DataTableMixin, generic.View):
     """
     AJAX endpoint that returns JSON data for inactive case managers and facilitators.
     Returns users who have not logged in for 7+ days (configurable via inactivity_threshold parameter).
@@ -621,7 +621,7 @@ class InactiveUsersAPIView(UserManagementAndAJAXMixin, DataTableMixin, generic.V
         return {'label': LABEL_LOW_ACTIVITY, 'color': COLOR_WARNING, 'icon': ICON_ALERT}
 
 
-class GetSelectedUsersInfoAPIView(UserManagementAndAJAXMixin, generic.View):
+class GetSelectedUsersInfoAPIView(SupervisionAndAJAXMixin, generic.View):
     """
     AJAX endpoint to get information about selected users for the modal.
     """
@@ -652,10 +652,10 @@ class GetSelectedUsersInfoAPIView(UserManagementAndAJAXMixin, generic.View):
             )
 
 
-class SendBulkNotificationAPIView(UserManagementAndAJAXMixin, generic.View):
+class SendBulkNotificationAPIView(SupervisionAndAJAXMixin, generic.View):
     """
     AJAX endpoint to send bulk notifications to selected inactive users.
-    Only accessible by GRM Managers.
+    Only accessible by GRM Managers and supervisors.
     """
 
     def post(self, request, *args, **kwargs):
@@ -745,7 +745,7 @@ class SendBulkNotificationAPIView(UserManagementAndAJAXMixin, generic.View):
         return JsonResponse(context, status=status)
 
 
-class TableAIInsightAPIView(UserManagementAndAJAXMixin, generic.View):
+class TableAIInsightAPIView(SupervisionAndAJAXMixin, generic.View):
     """
     AJAX endpoint to get AI-powered insights for performance diagnostics tables.
     Returns markdown-formatted analysis from OpenAI.

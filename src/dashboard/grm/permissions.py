@@ -7,6 +7,29 @@ consider moving to Django permissions or a dedicated policy layer.
 """
 
 
+def is_supervisor(user):
+    """Supervision account: follows every issue and the statistics, read-only."""
+    return bool(getattr(user, "grm_supervisor", False))
+
+
+def is_read_only(user):
+    """
+    The account may look but never change: no new issue, status, escalation, assignment,
+    comment or attachment. A GRM manager flagged supervisor too keeps the manager rights.
+    """
+    return is_supervisor(user) and not getattr(user, "grm_manager", False)
+
+
+def can_view_all_issues(user):
+    """GRM managers and supervisors see every confirmed issue."""
+    return bool(getattr(user, "grm_manager", False)) or is_supervisor(user)
+
+
+def can_supervise(user):
+    """Statistics, inactive accounts, reminders and exports: GRM managers and supervisors."""
+    return can_view_all_issues(user)
+
+
 def user_can_access_issue(user, issue):
     """
     Check if the user can access (read) an issue.
@@ -14,7 +37,7 @@ def user_can_access_issue(user, issue):
     Rules:
     - If issue is unconfirmed (confirmed=False): Only the reporter
     - If issue is confirmed (confirmed=True):
-        * GRM Manager: Can access all issues
+        * GRM Manager or supervisor: Can access all issues
         * Case Manager: Can access if the user is PIU staff for the issue
 
     Args:
@@ -25,7 +48,7 @@ def user_can_access_issue(user, issue):
         bool: True if the user can access the issue
     """
     if issue.confirmed:
-        if getattr(user, "grm_manager", False):
+        if can_view_all_issues(user):
             return True
 
         elif hasattr(user, "governmentworker"):

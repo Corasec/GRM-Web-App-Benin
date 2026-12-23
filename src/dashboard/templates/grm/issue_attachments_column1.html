@@ -5,11 +5,13 @@
 		<label class="label-align">
 			{% translate 'Attachments' %}
 		</label>
+		{% if not read_only %}
 		<small class="form-text text-muted mt-0">
 			{% blocktranslate %}
 				Allowed to upload up to {{ max_attachments }} attachments
 			{% endblocktranslate %}
 		</small>
+		{% endif %}
 	</div>
 </div>
 <div class="row">
@@ -24,15 +26,18 @@
 						</a>
 						{% if attachment.description %}<small class="d-block text-muted">{{ attachment.description }}</small>{% endif %}
 					</div>
+					{% if not read_only %}
 					<a class="btn pull-right delete-attachment"
 					   data-url="{% url 'dashboard:grm:delete_issue_attachment' obj.id attachment.id %}">
 						<i class="far fa-trash-alt text-danger"></i>
 					</a>
+					{% endif %}
 				</div>
 			</div>
 		{% endfor %}
 	</div>
 </div>
+{% if not read_only %}
 <div {% if attachments|length == max_attachments %}style="cursor: not-allowed;"{% endif %} class="row mt-4">
 	<div class="col-md-12">
 		<a class="btn btn-primary {% if attachments|length == max_attachments %}
@@ -41,3 +46,4 @@
 		</a>
 	</div>
 </div>
+{% endif %}

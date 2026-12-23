@@ -3490,3 +3490,25 @@ msgstr "Les comptes qui n'ont pas la version %(version)s sont à relancer."
 
 msgid "No mobile account."
 msgstr "Aucun compte mobile."
+
+msgid "supervisor"
+msgstr "superviseur"
+
+msgid "Supervisor"
+msgstr "Superviseur"
+
+msgid "Read-only follow-up of the issues on the dashboard: statistics, reminders, exports."
+msgstr "Suivi des plaintes en lecture seule sur le dashboard : statistiques, relances, exports."
+
+msgid "Read-only follow-up of every issue: statistics, inactive accounts, reminders and exports."
+msgstr "Suivi de toutes les plaintes en lecture seule : statistiques, comptes inactifs, relances et exports."
+
+msgid "Supervisors follow every issue read-only: statistics, inactive accounts, reminders and exports."
+msgstr "Les superviseurs suivent toutes les plaintes en lecture seule : statistiques, comptes inactifs, relances et exports."
+
+msgid ""
+"Supervisors follow every issue read-only: statistics, inactive accounts, reminders and exports. They "
+"cannot change issues, the GRM configuration or user accounts."
+msgstr ""
+"Les superviseurs suivent toutes les plaintes en lecture seule : statistiques, comptes inactifs, relances "
+"et exports. Ils ne peuvent modifier ni les plaintes, ni la configuration du MGP, ni les comptes."

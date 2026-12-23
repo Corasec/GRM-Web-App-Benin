@@ -92,6 +92,11 @@
 								<i class="fas fa-info-circle"></i>
 								{% translate 'GRM Managers have full administrative access across all departments.' %}
 							</div>
+						{% elif user_type == 'supervisor' %}
+							<div class="alert alert-info">
+								<i class="fas fa-info-circle"></i>
+								{% translate 'Supervisors follow every issue read-only: statistics, inactive accounts, reminders and exports.' %}
+							</div>
 						{% endif %}
 					</div>
 					<div class="card-footer">

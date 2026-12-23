@@ -27,7 +27,12 @@ from dashboard.grm.forms import (
     NewIssuePersonForm,
     SearchIssueForm,
 )
-from dashboard.grm.permissions import reporter_can_access_issue, user_can_access_issue
+from dashboard.grm.permissions import (
+    can_view_all_issues,
+    is_read_only,
+    reporter_can_access_issue,
+    user_can_access_issue,
+)
 from dashboard.mixins import LoginRequiredAndAJAXRequestMixin, ModalFormMixin, PageMixin
 from dashboard.user_management.forms import PasswordConfirmForm
 from grm.constants import (
@@ -52,6 +57,9 @@ from issues.models import (
 
 COUCHDB_GRM_DATABASE = settings.COUCHDB_GRM_DATABASE
 COUCHDB_GRM_ATTACHMENT_DATABASE = settings.COUCHDB_GRM_ATTACHMENT_DATABASE
+
+
+SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
 
 
 def assignee_worker_admin_context(assignee):
@@ -125,11 +133,16 @@ class IssueMixin:
     def dispatch(self, request, *args, **kwargs):
         self.obj = self.get_query_result(**kwargs).filter(id=kwargs["issue"]).first()
         self.check_permissions()
+        # Read-only accounts (supervisors) never change an issue: status, escalation,
+        # assignment, comments and attachments are all refused here, whatever the view.
+        if request.method not in SAFE_METHODS and is_read_only(request.user):
+            raise PermissionDenied
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["obj"] = self.obj
+        context["read_only"] = is_read_only(self.request.user)
         context["max_attachments"] = MAX_ATTACHMENTS
         context["choice_contact"] = ALERT_CHOICE
         return context
@@ -539,11 +552,11 @@ class IssueListView(LoginRequiredAndAJAXRequestMixin, generic.View):
     def visible_issues_q(user):
         """
         Issues the user may see in the list, in line with the issue detail rule
-        (``user_can_access_issue``): a GRM manager sees every issue; any other account sees the
+        (``user_can_access_issue``): a GRM manager or a supervisor sees every issue; any other account sees the
         issues assigned to it, plus, for a department head, the issues of its department's
         categories in its region and below. An account without any of these sees nothing.
         """
-        if getattr(user, "grm_manager", False):
+        if can_view_all_issues(user):
             return Q()
         visible = Q(assignee=user)
         worker = getattr(user, "governmentworker", None)
