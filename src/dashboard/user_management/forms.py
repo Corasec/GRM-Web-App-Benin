@@ -36,7 +36,20 @@ def set_villages_queryset(field, data, initial_ids=()):
     field.queryset = AdministrativeRegion.objects.filter(id__in=ids)
 
 
+TRAINING_AREA_ERROR_MESSAGE = _(
+    "This region belongs to the training area: its accounts are managed on the Training area page."
+)
+
+
+def refuse_training_region(region):
+    if region is not None and getattr(region, "is_training", False):
+        raise ValidationError(TRAINING_AREA_ERROR_MESSAGE)
+    return region
+
+
 def validate_villages(villages):
+    for village in villages:
+        refuse_training_region(village)
     not_villages = [v for v in villages if v.children.exists()]
     if not_villages:
         raise ValidationError(VILLAGES_ONLY_ERROR_MESSAGE % {"regions": ", ".join(str(v) for v in not_villages)})
@@ -272,7 +285,7 @@ class CaseManagerCreationForm(BaseUserCreationForm):
         administrative_region = self.cleaned_data.get("case_manager_administrative_region")
         if not administrative_region:
             raise ValidationError(ADMINISTRATIVE_REGION_REQUIRED_MESSAGE)
-        return administrative_region
+        return refuse_training_region(administrative_region)
 
     def clean(self):
         cleaned_data = super().clean()
@@ -361,7 +374,7 @@ class FacilitatorCreationForm(BaseUserCreationForm):
         administrative_region = self.cleaned_data.get("administrative_region")
         if not administrative_region:
             raise ValidationError(ADMINISTRATIVE_REGION_REQUIRED_MESSAGE)
-        return administrative_region
+        return refuse_training_region(administrative_region)
 
     def save(self):
         email = self.cleaned_data["email"]
@@ -455,6 +468,9 @@ class UserUpdateForm(forms.ModelForm):
     def clean(self):
         cleaned_data = super().clean()
         user = self.instance
+        region = cleaned_data.get("administrative_region")
+        if region is not None and region.is_training:
+            self.add_error("administrative_region", TRAINING_AREA_ERROR_MESSAGE)
 
         # Validate Case Manager
         if hasattr(user, "governmentworker"):

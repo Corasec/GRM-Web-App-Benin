@@ -88,6 +88,7 @@ class NotificationService:
             User.objects.filter(
                 Q(facilitator__isnull=False) | Q(governmentworker__isnull=False),
                 id__in=user_ids,
+                is_training_account=False,
             )
             .only('id', 'first_name', 'last_name', 'email', 'phone_number')
             .order_by('first_name', 'last_name')

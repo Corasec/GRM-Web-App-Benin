@@ -4214,3 +4214,15 @@ msgstr "gestionnaire MGP"
 
 msgid "%(count)d reminder(s) left in the mobile app (shown at its next synchronisation)"
 msgstr "%(count)d rappel(s) déposé(s) dans l'application mobile (affiché(s) à sa prochaine synchronisation)"
+
+msgid "Training area"
+msgstr "Espace formation"
+
+msgid "training account"
+msgstr "compte de formation"
+
+msgid "This location cannot be used with this account (training area)."
+msgstr "Cette localité ne peut pas être utilisée avec ce compte (espace formation)."
+
+msgid "This region belongs to the training area: its accounts are managed on the Training area page."
+msgstr "Cette localité appartient à l'espace formation : ses comptes se gèrent depuis la page Espace formation."

@@ -151,6 +151,9 @@ def read_accounts(file_obj):
                     )
                 if region is None:
                     errors.append(f"[{title}] ligne {row} : région introuvable « {r['path']} »")
+                if region is not None and region.is_training:
+                    errors.append(f"[{title}] ligne {row} : « {r['path']} » est dans l'espace formation (page dédiée)")
+                    region = None
                 if department and region:
                     if (department.id, region.id) in seen:
                         errors.append(
@@ -182,6 +185,9 @@ def read_accounts(file_obj):
                 match = re.search(r"\b(FC|SC)\b", r["role"].upper())
                 role = FIELD_ROLES.get(match.group(1)) if match else None
                 region = regions.get(_path_key(r["path"]))
+                if region is not None and region.is_training:
+                    errors.append(f"[{title}] ligne {row} : « {r['path']} » est dans l'espace formation (page dédiée)")
+                    region = None
                 if role is None:
                     errors.append(f"[{title}] ligne {row} : rôle inconnu « {r['role']} » (FC ou SC)")
                 if region is None:
@@ -206,6 +212,8 @@ def read_accounts(file_obj):
                     errors.append(f"[{title}] ligne {row} : email inconnu dans l'onglet Facilitateurs « {r['email']} »")
                 elif village is None:
                     errors.append(f"[{title}] ligne {row} : village introuvable « {r['path']} »")
+                elif village.is_training:
+                    errors.append(f"[{title}] ligne {row} : « {r['path']} » est dans l'espace formation (page dédiée)")
                 elif village.children.exists():
                     errors.append(f"[{title}] ligne {row} : « {r['path']} » n'est pas un village")
                 else:

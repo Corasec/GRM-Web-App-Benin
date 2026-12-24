@@ -88,7 +88,8 @@ SORT_FIELDS = {
 
 
 def base_queryset(user_type):
-    qs = User.objects.all()
+    # Training accounts are managed on the "Training area" page
+    qs = User.objects.filter(is_training_account=False)
     if user_type == GRM_MANAGER_CHOICE:
         return qs.filter(grm_manager=True)
     if user_type == SUPERVISOR_CHOICE:

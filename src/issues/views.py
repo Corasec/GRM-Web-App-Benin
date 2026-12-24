@@ -78,6 +78,7 @@ from issues.serializers import (
     SubProjectGroupSerializer,
 )
 from issues.step_links import client_moment, link_waiting_files, step_of
+from issues.training import regions_visible_to
 
 logger = logging.getLogger(__name__)
 
@@ -3789,6 +3790,7 @@ class AdministrativeRegionChildrenAPIView(APIView):
             queryset = AdministrativeRegion.objects.filter(parent__isnull=True)
         else:
             queryset = AdministrativeRegion.objects.filter(parent_id=parent_id)
+        queryset = regions_visible_to(request.user, queryset)
         serializer = AdministrativeRegionSerializer(queryset, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -3804,6 +3806,9 @@ class AdministrativeRegionListAPIView(ListAPIView):
     serializer_class = AdministrativeRegionSerializer
     authentication_classes = [TokenAuthentication]
     permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return regions_visible_to(self.request.user, super().get_queryset())
 
     @swagger_auto_schema(
         operation_summary="List all administrative regions (paginated)",

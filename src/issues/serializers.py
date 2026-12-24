@@ -1,6 +1,7 @@
 from datetime import timezone as dt_timezone
 
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 from rest_framework.exceptions import MethodNotAllowed
 
@@ -24,6 +25,7 @@ from grm.constants import (
 )
 from grm.utils import email_is_valid
 from issues.deadlines import processing_deadline
+from issues.training import region_allowed_for
 from issues.confidentiality import (
     ANONYMIZED_VALUE,
     can_see_complainant_in_app,
@@ -460,6 +462,14 @@ class IssueCreateSerializer(serializers.ModelSerializer):
 
         elif contact_method != EMAIL_CHOICE and email_is_valid(contact_information):
             raise serializers.ValidationError({"contact_information": CONTACT_INFO_NO_EMAIL_ERROR_MESSAGE})
+
+        # Training area: real and training issues never mix (see issues/training.py)
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        if user is not None and user.is_authenticated and not region_allowed_for(user, data.get("administrative_region")):
+            raise serializers.ValidationError(
+                {"administrative_region": _("This location cannot be used with this account (training area).")}
+            )
         return data
 
 

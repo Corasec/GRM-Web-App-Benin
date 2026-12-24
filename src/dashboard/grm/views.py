@@ -967,7 +967,7 @@ class GetChoicesForNextAdministrativeLevelView(LoginRequiredAndAJAXRequestMixin,
         exclude_lower_level = request.GET.get("exclude_lower_level", None)
         government_worker_id = request.GET.get("government_worker", None)
 
-        children = region.children.all()
+        children = region.children.filter(is_training=False)  # training area: own page
 
         # Filter by GovernmentWorker's administrative region family if provided
         if government_worker_id:
