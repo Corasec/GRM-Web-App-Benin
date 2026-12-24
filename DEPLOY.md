@@ -91,6 +91,14 @@ Edit `~/docker-app/.env` (every variable is commented in the file). At least:
 
 If the domain name is not `mgp.coso.gouv.bj`, change `server_name` in `nginx/default.conf`.
 
+Redis (Celery broker) asks the host to allow memory overcommit, otherwise it logs a warning at
+start and a background save may fail under memory pressure. Once per VM:
+
+```bash
+echo 'vm.overcommit_memory = 1' | sudo tee /etc/sysctl.d/99-redis.conf
+sudo sysctl --system
+```
+
 ---
 
 ### 2.1 Replacing an older deployment (start from an empty database)
@@ -361,3 +369,4 @@ sudo docker compose down                                 # stop (volumes / data 
 - **Attachments** are served by nginx under `/media/` with random file names and no directory listing; they are not protected by a login. Serving them through Django-checked links (X-Accel-Redirect) is listed in the backlog.
 - **SMS and e-mails** stay in simulation (`MESSAGING_MODE` unset) until sending is budgeted: `docs/notifications.md`.
 - `set_benin_demo` (demo data) is never run on this deployment.
+- **The application does not run as root**: the containers start as root only to give the `media` and `staticfiles` volumes to the `app` account (uid 10001), then Django, gunicorn and Celery run as that account. `docker compose exec django-app ./run.sh …` follows the same rule.
