@@ -341,7 +341,7 @@ sudo docker compose exec -T db pg_dump -U grm grm | gzip > backup-db-$(date +%F)
 sudo docker run --rm -v grm_media:/media -v "$PWD":/backup alpine tar czf /backup/backup-media-$(date +%F).tar.gz -C /media .
 ```
 
-Restore the database into an empty one: `gunzip -c backup-db-XXXX.sql.gz | docker compose exec -T db psql -U grm grm`.
+Restore the database into an empty one: `gunzip -c backup-db-XXXX.sql.gz | docker compose exec -T db psql -U grm grm`. After restoring attachments into the `grm_media` volume, run `sudo docker compose restart django-app`: at start it gives the restored files to the application account.
 
 Schedule these two commands with the VM crontab (e.g. every night) and copy the files off the VM.
 
