@@ -1,5 +1,17 @@
 #!/bin/bash
 
+# Started as root (default in the container, also with "docker compose exec"): give the data
+# folders to the application account (volumes created by older images belong to root), then run
+# everything as that account.
+APP_USER=app
+if [ "$(id -u)" = "0" ] && id "$APP_USER" >/dev/null 2>&1; then
+    for dir in media staticfiles; do
+        [ -d "$dir" ] && find "$dir" ! -user "$APP_USER" -exec chown "$APP_USER:$APP_USER" {} +
+    done
+    export HOME="/home/$APP_USER"
+    exec setpriv --reuid="$APP_USER" --regid="$APP_USER" --init-groups -- "$0" "$@"
+fi
+
 show_help() {
     echo """
     Commands

@@ -1,4 +1,4 @@
-from django.db import OperationalError, ProgrammingError
+from django.db import OperationalError, ProgrammingError, connection
 from django.urls import path
 
 from wizard import views
@@ -14,15 +14,24 @@ urlpatterns = [
     path("import-configuration/", views.ConfigurationImportView.as_view(), name="import_configuration"),
 ]
 
-# Generate URLs dynamically from the registry
-# Wrap in try/except to allow migrations to run even if table doesn't exist yet
-try:
-    wizard_steps = get_all_wizard_steps()
-    for step_config in wizard_steps.values():
+
+
+def _wizard_sections_table_exists():
+    """
+    The URLs are also loaded by ``migrate`` on a new database: look for the table first, so that
+    no failing query is sent (PostgreSQL would log it as an error at the first start).
+    """
+    from wizard.models import WizardSection
+
+    try:
+        return WizardSection._meta.db_table in connection.introspection.table_names()
+    except (OperationalError, ProgrammingError):
+        return False
+
+
+# One URL per wizard step, generated from the sections stored in the database
+if _wizard_sections_table_exists():
+    for step_config in get_all_wizard_steps().values():
         step = step_config['step']
         view_class = step_config['view_class']
         urlpatterns.append(path(f"setup-step-{step}", view_class.as_view(), name=f"setup_step_{step}"))
-except (OperationalError, ProgrammingError):
-    # Database table doesn't exist yet (e.g., during migrations)
-    # URLs will be generated dynamically after migrations run
-    pass
