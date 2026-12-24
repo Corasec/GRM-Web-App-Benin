@@ -23,6 +23,7 @@ from grm.constants import (
     ISSUE_UPDATE_STATUS_ERROR_MESSAGE,
 )
 from grm.utils import email_is_valid
+from issues.deadlines import processing_deadline
 from issues.confidentiality import (
     ANONYMIZED_VALUE,
     can_see_complainant_in_app,
@@ -160,6 +161,9 @@ class IssueSerializer(serializers.ModelSerializer):
     research_result = serializers.CharField(read_only=True)
     rating = serializers.IntegerField(read_only=True)
     intake_date = serializers.SerializerMethodField()
+    # Date (YYYY-MM-DD) after which the issue is escalated automatically; null: closed or no deadline.
+    # The mobile app plans its "deadline approaching" reminders with it, even offline.
+    deadline = serializers.SerializerMethodField()
     assignee = UserBasicSerializer(read_only=True)
     reporter = UserBasicSerializer(read_only=True)
     administrative_region = AdministrativeRegionBasicSerializer(read_only=True)
@@ -194,6 +198,10 @@ class IssueSerializer(serializers.ModelSerializer):
         contact = get_contact_information(instance) if visible else ''
         data['contact_information'] = contact if contact else (ANONYMIZED_VALUE if instance.contact_information else '')
         return data
+
+    def get_deadline(self, obj):
+        deadline = processing_deadline(obj)
+        return deadline.isoformat() if deadline else None
 
     def get_intake_date(self, obj):
         dt = getattr(obj, 'intake_date', None)
@@ -231,6 +239,7 @@ class IssueSerializer(serializers.ModelSerializer):
             'updated_date',
             'contact_medium',
             'contact_method',
+            'deadline',
         ]
         read_only_fields = [
             'id',

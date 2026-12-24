@@ -4193,3 +4193,24 @@ msgid "%(count)s file"
 msgid_plural "%(count)s files"
 msgstr[0] "%(count)s fichier"
 msgstr[1] "%(count)s fichiers"
+
+msgid "sent at"
+msgstr "envoyé le"
+
+msgid "read at"
+msgstr "lu le"
+
+msgid "mobile reminder"
+msgstr "rappel mobile"
+
+msgid "mobile reminders"
+msgstr "rappels mobiles"
+
+msgid "administrator"
+msgstr "administrateur"
+
+msgid "GRM manager"
+msgstr "gestionnaire MGP"
+
+msgid "%(count)d reminder(s) left in the mobile app (shown at its next synchronisation)"
+msgstr "%(count)d rappel(s) déposé(s) dans l'application mobile (affiché(s) à sa prochaine synchronisation)"

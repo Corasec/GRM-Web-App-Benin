@@ -3,7 +3,7 @@ import logging
 from django.db.models import Q
 from django.utils.translation import gettext as _
 
-from authentication.models import User
+from authentication.models import MobileReminder, User
 from grm import messaging
 from grm.utils import normalize_phone_number
 from issues.models import OutgoingMessage
@@ -36,6 +36,8 @@ class NotificationService:
             'skipped': 0,
             'errors': [],
             'mode': messaging.mode(),
+            # Reminders left in the mobile app (shown at its next synchronisation)
+            'in_app': 0,
         }
 
         if not user_ids:
@@ -43,6 +45,11 @@ class NotificationService:
 
         users = User.objects.filter(id__in=user_ids).only('id', 'first_name', 'last_name', 'email', 'phone_number')
         body = message[: NotificationService.SMS_MAX_LENGTH]
+
+        MobileReminder.objects.bulk_create(
+            [MobileReminder(recipient=user, sent_by=sent_by, message=message[:500]) for user in users]
+        )
+        results['in_app'] = len(users)
 
         for user in users:
             log = {"kind": OutgoingMessage.COMMITTEE_REMINDER, "recipient_user": user, "sent_by": sent_by}

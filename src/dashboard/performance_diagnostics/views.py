@@ -713,6 +713,11 @@ class SendBulkNotificationAPIView(SupervisionAndAJAXMixin, generic.View):
                 parts = [_('%(count)d SMS message(s) sent successfully') % {'count': results['sent']}]
             else:
                 parts = [_('No notifications were sent')]
+            if results['in_app']:
+                parts.append(
+                    _('%(count)d reminder(s) left in the mobile app (shown at its next synchronisation)')
+                    % {'count': results['in_app']}
+                )
             if results['skipped']:
                 parts.append(_('%(count)d user(s) skipped (missing contact info)') % {'count': results['skipped']})
             if results['failed']:
