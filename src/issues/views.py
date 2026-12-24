@@ -77,6 +77,7 @@ from issues.serializers import (
     SubComponentSerializer,
     SubProjectGroupSerializer,
 )
+from issues.step_links import client_moment, link_waiting_files, step_of
 
 logger = logging.getLogger(__name__)
 
@@ -1784,7 +1785,9 @@ class IssueCommentCreateAPIView(CreateAPIView):
             serializer: The validated comment serializer
         """
         issue = self.get_issue()
-        instance = serializer.save(issue=issue, user=self.request.user)
+        moment = client_moment(serializer.validated_data.pop('created_date', None), issue)
+        instance = serializer.save(issue=issue, user=self.request.user, created_date=moment, due_date=moment)
+        link_waiting_files(instance)
 
         # Update last_activity for comment creation
         self.request.user.update_last_activity()
@@ -1797,6 +1800,16 @@ class IssueCommentCreateAPIView(CreateAPIView):
         """
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        # Step already received (the phone retried the sync): answer with it, create nothing
+        client_id = serializer.validated_data.get('client_id')
+        existing = Comment.objects.filter(client_id=client_id).first() if client_id else None
+        if existing is not None:
+            if existing.issue_id != self.get_issue().id:
+                return Response({'client_id': ['Already used by another complaint.']}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {'message': COMMENT_CREATE_SUCCESS_MESSAGE, 'data': CommentSerializer(existing).data},
+                status=status.HTTP_200_OK,
+            )
         instance = self.perform_create(serializer)
         data = CommentSerializer(instance).data
         headers = self.get_success_headers(data)
@@ -2214,7 +2227,13 @@ class IssueAttachmentCreateAPIView(CreateAPIView):
 
     def perform_create(self, serializer):
         issue = self.get_issue()
-        instance = serializer.save(issue=issue, uploaded_by=self.request.user)
+        step_client_id = serializer.validated_data.get('step_client_id', '')
+        instance = serializer.save(
+            issue=issue,
+            uploaded_by=self.request.user,
+            created_date=client_moment(serializer.validated_data.pop('created_date', None), issue),
+            comment=step_of(issue, step_client_id),
+        )
 
         # Update last_activity for attachment creation
         self.request.user.update_last_activity()

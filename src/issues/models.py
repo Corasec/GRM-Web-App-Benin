@@ -964,7 +964,11 @@ class Comment(models.Model):
     )
     issue = models.ForeignKey(Issue, on_delete=models.CASCADE, related_name='comments')
     due_date = models.DateTimeField(default=now)
-    created_date = models.DateTimeField(auto_now_add=True, verbose_name=_('Created at'))
+    # Moment of the step on the phone (may be synchronised later); server time otherwise
+    created_date = models.DateTimeField(default=now, verbose_name=_('Created at'))
+    # Identifier given by the mobile app to the step, even offline: the files of the step carry it,
+    # and a step sent twice (sync retried) is recognised
+    client_id = models.CharField(max_length=64, null=True, blank=True, unique=True, verbose_name=_('Mobile identifier'))
     updated_date = models.DateTimeField(auto_now=True, verbose_name=_('Updated at'))
 
     class Meta:
@@ -1063,6 +1067,19 @@ class IssueAttachment(models.Model):
     # What the file documents, e.g. "Step: meeting with the village chief" or "Rejection: out of scope".
     # Filled by the mobile app when a file is added to an action (step, rejection, resolution, escalation).
     description = models.CharField(max_length=500, blank=True, default="", verbose_name=_('Description'))
+    # Step the file documents. The mobile app sends the identifier of the step (``step_client_id``):
+    # the link is made when both have arrived, whatever their order.
+    comment = models.ForeignKey(
+        'Comment',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='attachments',
+        verbose_name=_('Step'),
+    )
+    step_client_id = models.CharField(max_length=64, blank=True, default="", db_index=True)
+    # Sent before the files were linked to their step: shown apart, never linked afterwards
+    before_step_links = models.BooleanField(default=False, verbose_name=_('Sent before the link to the steps'))
     created_date = models.DateTimeField(default=now, verbose_name=_('Created at'))
     updated_date = models.DateTimeField(auto_now=True, verbose_name=_('Updated at'))
     deleted_date = models.DateTimeField(null=True, blank=True, verbose_name=_('Deleted at'))
