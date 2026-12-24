@@ -1,0 +1,192 @@
+{% extends 'layouts/base.html' %}{% load i18n %}
+
+{% block content %}
+	<style>
+		@media print {
+			body * { visibility: hidden; }
+			#credential-sheet, #credential-sheet * { visibility: visible; }
+			#credential-sheet { position: absolute; left: 0; top: 0; width: 100%; }
+			#credential-sheet .no-print { display: none; }
+		}
+	</style>
+	<p class="text-muted">
+		{% blocktranslate %}Fictitious département, commune, arrondissement and villages, with their own committees and field staff, to test the whole circuit and to train new users. Their issues never reach a real committee, their messages (SMS, e-mail) are never sent, and they are left out of every figure, list and export. Training accounts only see training locations on the app, which shows a "Training account" banner.{% endblocktranslate %}
+	</p>
+
+	{% if passwords %}
+		<div class="card card-warning" id="credential-sheet">
+			<div class="card-header">
+				<h3 class="card-title text-bold">{% translate "Training accounts: sign-in details" %}</h3>
+				<div class="card-tools no-print">
+					<button type="button" class="btn btn-sm btn-light" onclick="window.print()"><i class="fas fa-print"></i> {% translate "Print" %}</button>
+				</div>
+			</div>
+			<div class="card-body">
+				<p class="no-print text-danger small">{% translate "These passwords are shown only once: print or note them now. They can be reset later." %}</p>
+				<table class="table table-sm">
+					<thead><tr><th>{% translate "Login (e-mail)" %}</th><th>{% translate "Password" %}</th></tr></thead>
+					<tbody>
+					{% for email, password in passwords %}
+						<tr><td>{{ email }}</td><td><code>{{ password }}</code></td></tr>
+					{% endfor %}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	{% endif %}
+
+	{% if not top %}
+		<div class="card">
+			<div class="card-body">
+				<p>{% translate "The training area has not been created yet." %}</p>
+				<form method="post" action="{% url 'dashboard:training_area:setup' %}">
+					{% csrf_token %}
+					<button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> {% translate "Create the training area" %}</button>
+				</form>
+			</div>
+		</div>
+	{% else %}
+		<div class="card">
+			<div class="card-header">
+				<h3 class="card-title text-bold">{% translate "Accounts" %} ({{ accounts|length }})</h3>
+				<div class="card-tools">
+					<form method="post" action="{% url 'dashboard:training_area:setup' %}" class="d-inline">
+						{% csrf_token %}
+						<input type="hidden" name="action" value="village">
+						<button type="submit" class="btn btn-sm btn-outline-primary"><i class="fas fa-plus"></i> {% translate "Add a village" %}</button>
+					</form>
+				</div>
+			</div>
+			<div class="card-body table-responsive p-0">
+				<p class="px-3 pt-2 small text-muted">
+					{% translate "Villages:" %} {% for village in villages %}{{ village.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+				</p>
+				<table class="table table-sm">
+					<thead>
+					<tr>
+						<th>{% translate "Login (e-mail)" %}</th>
+						<th>{% translate "Role" %}</th>
+						<th>{% translate "Location" %}</th>
+						<th>{% translate "Last use" %}</th>
+						<th>{% translate "App version" %}</th>
+						<th>{% translate "Active" %}</th>
+						<th></th>
+					</tr>
+					</thead>
+					<tbody>
+					{% for row in accounts %}
+						<tr>
+							<td>{{ row.user.email }}</td>
+							<td>{{ row.role }}</td>
+							<td>{{ row.region.name|default:"" }}</td>
+							<td>{{ row.user.last_seen|date:"d/m/Y H:i"|default:"—" }}</td>
+							<td>{{ row.user.mobile_app_version|default:"—" }}</td>
+							<td>
+								<form method="post" action="{% url 'dashboard:training_area:account' row.user.pk 'active' %}" class="d-inline">
+									{% csrf_token %}
+									<button type="submit" class="btn btn-xs {% if row.user.is_active %}btn-success{% else %}btn-outline-secondary{% endif %}">
+										{% if row.user.is_active %}{% translate "Yes" %}{% else %}{% translate "No" %}{% endif %}
+									</button>
+								</form>
+							</td>
+							<td>
+								<form method="post" action="{% url 'dashboard:training_area:account' row.user.pk 'password' %}" class="d-inline"
+									  onsubmit="return confirm('{% translate "Reset the password of this account?" %}');">
+									{% csrf_token %}
+									<button type="submit" class="btn btn-xs btn-outline-warning"><i class="fas fa-key"></i> {% translate "New password" %}</button>
+								</form>
+							</td>
+						</tr>
+					{% endfor %}
+					</tbody>
+				</table>
+			</div>
+		</div>
+
+		<div class="card">
+			<div class="card-header">
+				<h3 class="card-title text-bold">{% translate "Training issues" %} ({{ counts.issues }})</h3>
+				<div class="card-tools">
+					<a href="{% url 'dashboard:grm:review_issues' %}?training=1" class="btn btn-sm btn-outline-secondary">
+						<i class="fas fa-list"></i> {% translate "Open in the issue list" %}
+					</a>
+				</div>
+			</div>
+			<div class="card-body table-responsive p-0">
+				{% if issues %}
+					<table class="table table-sm">
+						<thead>
+						<tr>
+							<th>{% translate "Code" %}</th>
+							<th>{% translate "Location" %}</th>
+							<th>{% translate "Category" %}</th>
+							<th>{% translate "Status" %}</th>
+							<th>{% translate "Assigned to" %}</th>
+							<th>{% translate "Attachments" %}</th>
+							<th></th>
+						</tr>
+						</thead>
+						<tbody>
+						{% for issue in issues %}
+							<tr>
+								<td><a href="{% url 'dashboard:grm:issue_detail' issue.pk %}">{{ issue.tracking_code|default:issue.pk }}</a>
+									{% if not issue.confirmed %}<span class="badge badge-secondary">{% translate "draft" %}</span>{% endif %}</td>
+								<td>{{ issue.administrative_region.name }}</td>
+								<td>{{ issue.category.name|default:"" }}</td>
+								<td>{{ issue.status.name|default:"" }}</td>
+								<td>{{ issue.assignee.email|default:"—" }}</td>
+								<td>
+									{% for attachment in issue.attachments.all %}
+										<div class="text-nowrap">
+											{% if attachment.file %}<a href="{{ attachment.file.url }}" target="_blank">{{ attachment.file.name|cut:"attachments/"|truncatechars:30 }}</a>{% else %}—{% endif %}
+											<form method="post" action="{% url 'dashboard:training_area:attachment-delete' attachment.pk %}" class="d-inline"
+												  onsubmit="return confirm('{% translate "Delete this attachment?" %}');">
+												{% csrf_token %}
+												<button type="submit" class="btn btn-xs btn-link text-danger" title="{% translate 'Delete' %}"><i class="fas fa-times"></i></button>
+											</form>
+										</div>
+									{% empty %}—{% endfor %}
+								</td>
+								<td>
+									<form method="post" action="{% url 'dashboard:training_area:issue-delete' issue.pk %}" class="d-inline"
+										  onsubmit="return confirm('{% translate "Delete this issue and its attachments?" %}');">
+										{% csrf_token %}
+										<button type="submit" class="btn btn-xs btn-outline-danger" title="{% translate 'Delete' %}"><i class="fas fa-trash"></i></button>
+									</form>
+								</td>
+							</tr>
+						{% endfor %}
+						</tbody>
+					</table>
+				{% else %}
+					<p class="p-3 text-muted">{% translate "No training issue." %}</p>
+				{% endif %}
+			</div>
+		</div>
+
+		<div class="card card-outline card-danger">
+			<div class="card-header"><h3 class="card-title text-bold">{% translate "Purge" %}</h3></div>
+			<form method="post" action="{% url 'dashboard:training_area:purge' %}">
+				{% csrf_token %}
+				<div class="card-body">
+					<p class="small text-muted">
+						{% blocktranslate with issues=counts.issues attachments=counts.attachments reminders=counts.reminders %}Currently: {{ issues }} issue(s), {{ attachments }} attachment(s), {{ reminders }} reminder(s). Nothing outside the training area is touched.{% endblocktranslate %}
+					</p>
+					<div class="form-check">
+						<input class="form-check-input" type="radio" name="scope" id="scope-data" value="data" checked>
+						<label class="form-check-label" for="scope-data">{% translate "Delete the training data (issues, attachments, reminders); keep the accounts and villages" %}</label>
+					</div>
+					<div class="form-check mb-2">
+						<input class="form-check-input" type="radio" name="scope" id="scope-all" value="all">
+						<label class="form-check-label" for="scope-all">{% translate "Remove the whole training area (data, accounts and villages)" %}</label>
+					</div>
+					<label for="confirmation">{% blocktranslate with word=confirmation_word %}Type {{ word }} to confirm{% endblocktranslate %}</label>
+					<input type="text" class="form-control" id="confirmation" name="confirmation" autocomplete="off" style="max-width: 240px">
+				</div>
+				<div class="card-footer">
+					<button type="submit" class="btn btn-danger">{% translate "Purge" %}</button>
+				</div>
+			</form>
+		</div>
+	{% endif %}
+{% endblock %}

@@ -67,6 +67,7 @@ from issues.models import (
     SensitiveDataAccess,
 )
 from issues.timeline import build_timeline, link_comment
+from issues.training import can_see_training_area
 
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
 
@@ -576,6 +577,7 @@ class ReviewIssuesFormView(PageMixin, LoginRequiredMixin, generic.FormView):
         context = super().get_context_data(**kwargs)
         context["can_export"] = can_export(self.request.user)
         context["can_export_summaries"] = can_export_summaries(self.request.user)
+        context["can_see_training"] = can_see_training_area(self.request.user)
         return context
 
 
