@@ -21,8 +21,8 @@ updating both `docker-compose.yaml` and `nginx/default.conf` on the VM.
 
 ```bash
 cd GRM-Web-App-Benin/src
-docker build -t cosobenin/grm-app:v.2.1.4 .
-docker push cosobenin/grm-app:v.2.1.4
+docker build -t cosobenin/grm-app:v.2.2.0 .
+docker push cosobenin/grm-app:v.2.2.0
 ```
 
 Use a new tag for every release (never overwrite a tag): it makes rollbacks a one-line change.
@@ -32,7 +32,14 @@ data purge), **`v.2.1.2`** (3 December 2026: deadlines checked every 5 minutes, 
 village list of the mobile location step fixed), **`v.2.1.3`** (same day: mobile app self-update, dashboard
 *Mobile app* page, public link `/app/emgp.apk`; needs the new `nginx/default.conf`), **`v.2.1.4`**
 (4 December 2026: app version of every mobile account recorded, outdated versions refused once a
-mandatory release exists, Excel export of the accounts to follow up per department).
+mandatory release exists, Excel export of the accounts to follow up per department), **`v.2.2.0`**
+(December 2026: supervisor role, sensitive issues hidden with logged reveal, protected attachments (needs
+the new `docker-compose.yaml` and `nginx/default.conf`), issue list rebuilt with full-text search, single
+home page and follow-up statistics, logged Excel exports, message log with simulation mode by default
+(`MESSAGING_MODE`, replaces `TWILIO_DEBUG_MODE`), phone numbers normalised (`fix_phone_numbers`), detailed
+history of each issue with files linked to their step, account activity, committee deadlines and statuses
+in *GRM configuration* (the *Settings* page is removed), reminders and deadlines sent to the mobile app,
+CouchDB code removed, application run as the non-root user `app`).
 `v.2.0.0` and the first `v.2.1.0` contained local files (spreadsheets, media) and must be deleted
 from Docker Hub; `src/.dockerignore` now keeps local data out of the image.
 Put the tag of the release in `GRM_IMAGE` (`.env` on the VM).
@@ -40,7 +47,7 @@ Put the tag of the release in `GRM_IMAGE` (`.env` on the VM).
 **Before every push, check that no local data is in the image** (the Docker Hub repository is public):
 
 ```bash
-docker run --rm --entrypoint sh cosobenin/grm-app:v.2.1.4 -c \
+docker run --rm --entrypoint sh cosobenin/grm-app:v.2.2.0 -c \
   'cd /usr/appserver; find . -name "*.xlsx" -not -path "*/site-packages/*"; ls media attachments 2>/dev/null'
 # must print nothing
 ```
