@@ -113,31 +113,6 @@
 {% endblock %}
 
 {% block modals %}
-	<div class="modal fade" id="comingSoonModal">
-		<div class="modal-dialog" role="document">
-			<div class="modal-content">
-				<div class="modal-header">
-					<h4 class="modal-title" id="comingSoonTitle">
-						{% translate "Coming Soon" %}
-					</h4>
-					<button type="button" class="close" data-dismiss="modal" aria-label="{% translate 'Close' %}">
-						<span aria-hidden="true">×</span>
-					</button>
-				</div>
-				<div class="modal-body">
-					<div class="alert alert-info">
-						<i class="fas fa-info-circle"></i>
-						<span id="comingSoonMessage">{% translate "This feature is coming soon." %}</span>
-					</div>
-				</div>
-				<div class="modal-footer">
-					<button type="button" class="btn btn-default" data-dismiss="modal">
-						{% translate 'Close' %}
-					</button>
-				</div>
-			</div>
-		</div>
-	</div>
 
 	<!-- Notification Modal -->
 	<div class="modal fade" id="notificationModal" data-backdrop="static">
@@ -505,50 +480,8 @@
                             return `<span class="badge ${badge}"><i class="${icon} mr-2"></i>${text}</span>`;
                         }
                     },
-                    {
-                        data: null,
-                        orderable: false,
-                        className: 'text-right',
-                        render: function (data, type, row) {
-                            const regionId = row.id;
-                            const regionName = row.region_name;
-                            const isGood = row.performance_status === 'good';
-                            let html = '<div class="btn-group btn-group-sm" role="group">';
-                            if (!isGood) {
-                                html += `<button class="btn btn-warning investigate-btn" data-region-id="${regionId}" data-region-name="${regionName}"><i class="fas fa-search"></i> {{ _("Investigate")|escapejs }}</button>`;
-                            }
-                            html += `<button class="btn btn-primary view-details-btn" data-region-id="${regionId}" data-region-name="${regionName}"><i class="fas fa-chart-line"></i> {{ _("View Details")|escapejs }}</button>`;
-                            if (isGood) {
-                                html += `<button class="btn btn-info learn-practices-btn" data-region-id="${regionId}" data-region-name="${regionName}"><i class="fas fa-lightbulb"></i> {{ _("Best Practices")|escapejs }}</button>`;
-                            }
-                            html += '</div>';
-                            return html;
-                        }
-                    }
                 ],
-                order: [[4, 'desc']],
-                drawCallback: function () {
-                    // rebind action handlers
-                    $('#regionPerformanceTable .investigate-btn').off('click').on('click', function () {
-                        const name = $(this).data('region-name');
-                        $('#comingSoonTitle').text('{{ _("Investigate Administrative Level")|escapejs }}');
-                        const comingSoonMessage = '{{ _("Deep dive analysis for x will be available soon.")|escapejs }}';
-                        $('#comingSoonMessage').text(comingSoonMessage.replace('x', name));
-                        $('#comingSoonModal').modal('show');
-                    });
-                    $('#regionPerformanceTable .view-details-btn').off('click').on('click', function () {
-                        $('#comingSoonTitle').text('{{ _("View Details")|escapejs }}');
-                        $('#comingSoonMessage').text('{{ _("Detailed region dashboard will be available soon.")|escapejs }}');
-                        $('#comingSoonModal').modal('show');
-                    });
-                    $('#regionPerformanceTable .learn-practices-btn').off('click').on('click', function () {
-                        const name = $(this).data('region-name');
-                        const comingSoonMessage = '{{ _("Best practices from x will be available soon.")|escapejs }}';
-                        $('#comingSoonTitle').text('{{ _("Learn Best Practices")|escapejs }}');
-                        $('#comingSoonMessage').text(comingSoonMessage.replace('x', name));
-                        $('#comingSoonModal').modal('show');
-                    });
-                }
+                order: [[4, 'desc']]
             });
 
             return table;

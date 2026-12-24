@@ -30,7 +30,7 @@ packages (pytest, factory-boy, Faker, black, pre-commit, pip-audit, debug toolba
 
 Start Application
 
-- Create a local environment file (customize according to your needs) from the provided template: `cp grm/example.env grm/.env`. For example fill database credentials. Only `SECRET_KEY` and `DATABASE_URL` are required; CouchDB is deprecated and only needed to import data from a legacy deployment.
+- Create a local environment file (customize according to your needs) from the provided template: `cp grm/example.env grm/.env`. For example fill database credentials. Only `SECRET_KEY` and `DATABASE_URL` are required.
 - Do the same for `local_settings.py`: `cp grm/local_settings_template.py grm/local_settings.py` and update if needed.
 - `python manage.py migrate`
 - `python manage.py runserver`
@@ -41,7 +41,7 @@ Production runs with Docker on a VM (Django, Celery worker and beat, PostgreSQL,
 
 ## Configuration (for other country usage)
 
-- With the help of the proper specialists update the files in `couchdb/jsonCollections` folder and create the appropriate docs. The file are named following this structure `database_document_type.json`. For ex `grm_issue_age_group.json` contains multiple documents from `issue_age_group` type that will be created in the `grm` database. You can create the documents manually or use a script (`Postman` can be useful here).
+- Define the administrative levels, regions, committees, categories and statuses with the setup wizard or the Excel configuration import (see `docs/excel-import.md`).
 
 - Update the appropriate views in `src/dashboard/grm/views.py` and their related forms, templates and used functions. Ex of views : `NewIssueMixin`, `NewIssueContactFormView`, `NewIssuePersonFormView`, `NewIssueDetailsFormView`, `NewIssueLocationFormView`, `NewIssueConfirmFormView`, `NewIssueConfirmationFormView`
 
@@ -59,8 +59,6 @@ To run the tests, you must meet the following requirements:
 - Development requirements installed (`pip install -r requirements.dev.txt`).
 - Your Postgres database user must have permissions
   (`ALTER USER your_db_user CREATEDB;`)
-
-A CouchDB server is no longer required to run the tests.
 
 Then run the command:
 `pytest`

@@ -2,7 +2,6 @@ import logging
 
 from celery import shared_task
 from celery.schedules import crontab
-from django.conf import settings
 from django.core.management import call_command
 from django.db.models import Q
 from django.utils import timezone
@@ -15,8 +14,6 @@ from issues.drafts import purge_abandoned_drafts as purge_drafts
 from issues.escalation import escalate_issue
 from issues.models import Comment, Issue, IssueEvent
 from issues.timeline import link_comment
-
-COUCHDB_GRM_DATABASE = settings.COUCHDB_GRM_DATABASE
 
 logger = logging.getLogger(__name__)
 

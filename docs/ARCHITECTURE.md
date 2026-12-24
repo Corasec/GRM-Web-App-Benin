@@ -28,13 +28,12 @@ flowchart TB
         ISS["issues<br/>core domain + REST API"]
         AUTH["authentication<br/>users and roles"]
         WIZ["wizard<br/>first-run configuration"]
-        ETLM["etl<br/>CouchDB import + indexing"]
+        ETLM["etl<br/>administrative structure maintenance"]
         INT["integrations<br/>notification providers"]
     end
 
     subgraph data["Data stores"]
         PG[("PostgreSQL<br/>system of record")]
-        CDB[("CouchDB — DEPRECATED<br/>legacy source + attachments")]
     end
 
     subgraph workers["Background processing"]
@@ -52,10 +51,7 @@ flowchart TB
     MOB --> ISS
     DASH --> PG
     ISS --> PG
-    ETLM --> CDB
     ETLM --> PG
-    ETLM --> PC
-    DASH --> PC
     DASH --> AI
     BEAT --> WORK
     WORK --> PG
@@ -64,8 +60,6 @@ flowchart TB
     INT --> SMS
     INT --> MAIL
 
-    classDef deprecated fill:#f6dedb,stroke:#b3423a,color:#3a1613,stroke-dasharray: 5 3
-    class CDB deprecated
 ```
 
 ### Tech stack
@@ -76,7 +70,6 @@ flowchart TB
 | API | Django REST Framework + token auth; Swagger via `drf_yasg` (**DEBUG only**) |
 | UI | Django templates + Bootstrap 4, server-rendered |
 | Primary database | PostgreSQL (`DATABASE_URL`) |
-| Secondary store | ⚠️ CouchDB — **deprecated**; legacy-migration source + file attachments. Not needed for a fresh deployment (see §3) |
 | Text search | PostgreSQL full-text search (issue list); no external search service |
 | Background jobs | Celery + Celery Beat, `django_celery_beat` / `django_celery_results` |
 | i18n | Django i18n with a custom locale middleware (`grm/middleware/locale.py`) |
@@ -88,28 +81,11 @@ flowchart TB
 
 **PostgreSQL is the system of record.** All the models described below live here.
 
-### ⚠️ CouchDB — DEPRECATED
+### CouchDB — removed
 
-> **CouchDB is deprecated. Do not build new features on it.** Anything new should read from and write to PostgreSQL. Existing CouchDB code paths are retained only for backward compatibility and are expected to be removed.
+The earlier deployment used CouchDB as a data source and attachment store. Its data was imported into PostgreSQL and the CouchDB code (client, ETL import, JSON collections, settings) was removed: no CouchDB server or `COUCHDB_*` variable is needed. Attachments are stored as files by Django. `User.external_id` and `Issue.external_id` still hold the identifier of the imported CouchDB document.
 
-CouchDB is only relevant when there is an **earlier deployment to migrate data from**.
-
-**A from-scratch deployment does not need a CouchDB server at all.** A clean install seeds PostgreSQL directly — `manage.py migrate && manage.py set_benin_demo`, which is exactly the Vercel `buildCommand`, and which contains no CouchDB code — and the CouchDB client connects **lazily** (`client.get_db()` opens a connection only when called), so nothing contacts it at boot.
-
-> ⚠️ **One catch, and it is configuration rather than data.** [settings.py](../src/grm/settings.py) reads the seven `COUCHDB_*` variables with `env(...)` and **no defaults**, so Django refuses to start if they are undefined — even on a clean install that never uses them. Placeholder values are enough to boot. Removing that requirement is the natural first step of the migration.
-
-What still depends on it, in a deployment that carries legacy data:
-
-| Dependency | Where | Notes |
-|---|---|---|
-| Data import into Postgres | `etl/management/commands/etl_fetch_*.py`, via [client.py](../src/client.py) | Pulls issues, administrative regions and ADL data from an existing CouchDB |
-| **File attachments** | `client.upload_file` | Attachments are uploaded to CouchDB, not to Postgres or object storage |
-| Document back-references | `User.external_id`, `Issue.external_id` | Hold the corresponding CouchDB document `_id` |
-| Legacy seeding path | `couchdb/jsonCollections/` | Older route for reference data; the wizard and `set_benin_demo` seed Postgres directly instead |
-
-**Migrating away** means: making the `COUCHDB_*` settings optional, re-homing attachments to object storage, retiring the ETL import once the legacy data is in, and dropping the `external_id` coupling.
-
-The issue list searches the issue text with PostgreSQL full-text search (French configuration). The former Pinecone semantic search, which sent issue text to an external service, was removed; `Issue.vectorized` is a leftover of it.
+The issue list searches the issue text with PostgreSQL full-text search (French configuration). The former Pinecone semantic search, which sent issue text to an external service, was removed.
 
 ---
 
@@ -123,13 +99,13 @@ Django apps under `src/` (`CREATED_APPS` in [grm/settings.py](../src/grm/setting
 | **`authentication`** | Custom `User` model and the three role profiles |
 | **`dashboard`** | The staff web UI — case management, analytics, user admin, settings |
 | **`wizard`** | First-run configuration; blocks the app until completed |
-| **`etl`** | Imports from CouchDB (⚠️ deprecated source), logs each run |
+| **`etl`** | Maintenance commands of the administrative structure (`reorder_administrative_levels`, `update_region_hierarchical_names`) and sample data for the performance dashboard |
 | **`integrations`** | Pluggable SMS/email providers, templates, rules, webhooks |
 | **`common`** | Shared utilities (`openai_connector`: optional AI insight on aggregated figures) |
 
 `dashboard` is itself split into sub-apps, routed in [dashboard/urls.py](../src/dashboard/urls.py):
 
-`authentication` (login, error handlers) · `diagnostics` (home + issue statistics) · `grm` (**case management — the main working surface**) · `user_management` (staff CRUD) · `performance_diagnostics` (KPIs, AI insight, bulk notifications) · `settings` · `adls` · `subprojects` (**currently disabled** — commented out in the URL config).
+`authentication` (login, error handlers) · `diagnostics` (home + issue statistics) · `grm` (**case management — the main working surface**) · `user_management` (staff CRUD) · `performance_diagnostics` (KPIs, AI insight, bulk notifications) · `grm_configuration` (categorisation, committee processing times, statuses) · `mobile_app` (APK releases).
 
 ---
 
@@ -173,7 +149,7 @@ Core entities in [issues/models.py](../src/issues/models.py):
 - `escalate_flag`, `escalated_date`, `escalation_reason` — escalation state
 - `appeal_status`, `appeal_reason` — appeal state
 - `reject_flag`, `reject_reason`, `research_result` — resolution work
-- `rating` (1–5, set by the reporter), `vectorized`, `alert_message_status`
+- `rating` (1–5, set by the reporter), `alert_message_status`
 - `contact_medium` / `contact_method` — including **anonymous reporting**
 
 **`IssueStatus`** — statuses are data, not code. Each carries semantic flags (`initial_status`, `open_status`, `final_status`, `rejected_status`) plus `threshold_days` (performance colouring). The legacy `threshold_days_to_escalate` is no longer used: escalation follows the committee processing time (`IssueDepartment.processing_days`, working days, optionally replaced per category by `IssueCategory.processing_days`).
@@ -263,7 +239,7 @@ Registered in `setup_periodic_tasks` ([grm/tasks.py](../src/grm/tasks.py)):
 
 See the [README](../README.md) for the full setup. In short: PostgreSQL, `grm/.env` and `grm/local_settings.py` from their templates, then `manage.py migrate` and `manage.py runserver`.
 
-You only need a **running CouchDB** if you are importing data from an earlier deployment (see §3) — a fresh install does not. The `COUCHDB_*` variables must nevertheless be present in `.env` for Django to start, even if they point nowhere. The Celery side is `docker compose -f docker-compose.celery.yml up -d --build` with a repo-root `.env.celery`.
+The Celery side is `docker compose -f docker-compose.celery.yml up -d --build` with a repo-root `.env.celery`.
 
 Internationalisation matters here: the app ships `locale/` translations and management commands extend `TranslatedBaseCommand`, with `CMD_LANGUAGE_CODE` in `local_settings.py` selecting the language used by command output.
 
@@ -274,7 +250,7 @@ Internationalisation matters here: the app ships `locale/` translations and mana
 The README documents this path, and the architecture supports it:
 
 1. Run the **wizard** to define administrative levels, regions, departments, categories, statuses and groups.
-2. ⚠️ The README also describes seeding the CouchDB JSON collections in `couchdb/jsonCollections/`. That is the **legacy route** and is not required for a new deployment — the wizard plus a seed command (`set_benin_demo` is the worked example) populate PostgreSQL directly. See §3.
+2. Seed the reference data in PostgreSQL: the wizard or the Excel configuration import, or a seed command (`set_benin_demo` is the worked example).
 3. Adapt the intake views and their templates in `dashboard/grm/views.py` (`NewIssueContactFormView`, `NewIssuePersonFormView`, `NewIssueDetailsFormView`, `NewIssueLocationFormView`, `NewIssueConfirmFormView`) to the local intake form.
 
 `issues/management/commands/set_benin_demo.py` is a worked example: it builds the full Benin hierarchy (country → 12 départements → 77 communes) with demo users and issues.
