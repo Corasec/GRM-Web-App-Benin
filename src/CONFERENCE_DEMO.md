@@ -7,7 +7,6 @@ Approximate length: **8–12 minutes** (depends on Q&A).
 - **PostgreSQL** (or whatever database this project is configured for), environment variables aligned with `src/grm/example.env`.
 - **Django**: dependencies installed (`pip install -r src/requirements.txt` from the repo root, or equivalent).
 - **Migrations**: `cd src && python manage.py migrate`.
-- **CouchDB**: if your local stack expects it when starting the app or tests, run it per project docs (dashboard integration tests may connect to it).
 
 ## “Empty” database setup
 

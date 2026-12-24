@@ -11,8 +11,6 @@ urlpatterns = [
     path("search/", RedirectView.as_view(pattern_name="dashboard:grm:review_issues", permanent=False)),
     path("user-management/", include("dashboard.user_management.urls")),
     path("performance-diagnostics/", include("dashboard.performance_diagnostics.urls")),
-    # path('subprojects/', include('dashboard.subprojects.urls')),
-    # path("couchdb-proxy/", include("dashboard.couchdb_proxy.urls")),
     # Former "Settings" page: the statuses are now edited in the GRM configuration
     path(
         "settings/",

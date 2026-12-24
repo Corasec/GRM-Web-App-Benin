@@ -222,21 +222,6 @@ LOGIN_REDIRECT_URL = "dashboard:diagnostics:home"
 
 LOGOUT_REDIRECT_URL = "/"
 
-# CouchDB
-COUCHDB_DATABASE = env("COUCHDB_DATABASE", default="administrative_levels")
-
-COUCHDB_ATTACHMENT_DATABASE = env("COUCHDB_ATTACHMENT_DATABASE", default="adb")
-
-COUCHDB_GRM_DATABASE = env("COUCHDB_GRM_DATABASE", default="grm")
-
-COUCHDB_GRM_ATTACHMENT_DATABASE = env("COUCHDB_GRM_ATTACHMENT_DATABASE", default="grmadb")
-
-COUCHDB_URL = env("COUCHDB_URL", default="")
-
-COUCHDB_USERNAME = env("COUCHDB_USERNAME", default="")
-
-COUCHDB_PASSWORD = env("COUCHDB_PASSWORD", default="")
-
 # Celery settings
 CELERY_BROKER_URL = env("CELERY_BROKER_URL", default="redis://redis:6379/0")
 

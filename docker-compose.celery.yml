@@ -1,6 +1,6 @@
 # Long-running Celery worker and beat (Vercel only runs the Django web function).
 # Create a repo-root `.env.celery` file with the same variables as your Vercel project
-# (DATABASE_URL, SECRET_KEY, CouchDB, CELERY_BROKER_URL, CELERY_RESULT_BACKEND, etc.).
+# (DATABASE_URL, SECRET_KEY, CELERY_BROKER_URL, CELERY_RESULT_BACKEND, etc.).
 #
 #   docker compose -f docker-compose.celery.yml up -d --build
 

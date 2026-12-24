@@ -1,6 +1,5 @@
 import random
 
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
@@ -68,10 +67,6 @@ from issues.models import (
     SensitiveDataAccess,
 )
 from issues.timeline import build_timeline, link_comment
-
-COUCHDB_GRM_DATABASE = settings.COUCHDB_GRM_DATABASE
-COUCHDB_GRM_ATTACHMENT_DATABASE = settings.COUCHDB_GRM_ATTACHMENT_DATABASE
-
 
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
 

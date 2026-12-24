@@ -1,9 +1,5 @@
-from django.conf import settings
-
 from etl.management.commands.base_translated_command import TranslatedBaseCommand
 from etl.utils import reorder_level_names_by_depth
-
-COUCHDB_GRM_DATABASE = settings.COUCHDB_GRM_DATABASE
 
 
 class Command(TranslatedBaseCommand):
