@@ -167,3 +167,25 @@ def committee_deadline_impact(department, new_days, today=None):
         impact["newly_overdue"] += int(after and not before)
         impact["no_longer_overdue"] += int(before and not after)
     return impact
+
+
+def touch_issues_in_progress(department=None, category=None):
+    """
+    Mark the issues in progress whose deadline follows ``department`` (committee type, issues
+    without their own category time) or ``category`` as changed: the mobile app, which syncs what
+    changed since its last sync, gets their new deadline.
+    """
+    from django.db.models import Q
+
+    from issues.models import Issue
+
+    issues = Issue.objects.filter(confirmed=True).exclude(Q(status__final_status=True) | Q(status__rejected_status=True))
+    if category is not None:
+        issues = issues.filter(category=category)
+    elif department is not None:
+        issues = issues.filter(assignee__governmentworker__department=department).filter(
+            Q(category__isnull=True) | Q(category__processing_days__isnull=True) | Q(category__processing_days=0)
+        )
+    else:
+        return 0
+    return issues.update(updated_date=timezone.now())

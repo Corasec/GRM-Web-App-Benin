@@ -256,3 +256,30 @@ class Citizen(models.Model):
             self.citizen = IssuesCitizen.objects.create(name=self.user.name)
 
         super().save(*args, **kwargs)
+
+
+class MobileReminder(models.Model):
+    """
+    Reminder sent from "Committee follow-up" to a mobile account (committee or facilitator).
+    The app gets it at its next synchronisation and shows a phone notification without the text of
+    the reminder (it can contain details of a complaint); the text is shown in the app.
+    """
+
+    recipient = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="mobile_reminders", verbose_name=_("recipient")
+    )
+    sent_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name=_("sent by")
+    )
+    message = models.CharField(max_length=500, verbose_name=_("message"))
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name=_("sent at"))
+    read_at = models.DateTimeField(null=True, blank=True, verbose_name=_("read at"))
+
+    class Meta:
+        verbose_name = _("mobile reminder")
+        verbose_name_plural = _("mobile reminders")
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["recipient", "read_at"])]
+
+    def __str__(self):
+        return f"{self.recipient} — {self.created_at:%d/%m/%Y %H:%M}"

@@ -1174,3 +1174,72 @@ class FacilitatorCredentialUpdateAPIView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
+REMINDERS_KEPT_DAYS = 30
+REMINDERS_MAX = 50
+
+
+def _sender_label(user):
+    """Who sent a reminder, as shown in the app: name and role (no contact detail)."""
+    if user is None:
+        return ""
+    if user.is_superuser or getattr(user, "grm_owner", False):
+        role = _("administrator")
+    elif getattr(user, "grm_manager", False):
+        role = _("GRM manager")
+    elif getattr(user, "grm_supervisor", False):
+        role = _("supervisor")
+    else:
+        role = ""
+    return f"{user.name} ({role})" if role else user.name
+
+
+class MobileRemindersAPIView(APIView):
+    """
+    Reminders sent to the logged-in mobile account from "Committee follow-up": the unread ones and
+    those of the last 30 days (50 at most), newest first. POST ``{"ids": [...]}`` marks them read.
+    """
+
+    authentication_classes = [TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        from datetime import timedelta
+
+        from django.db.models import Q
+
+        from authentication.models import MobileReminder
+
+        since = timezone.now() - timedelta(days=REMINDERS_KEPT_DAYS)
+        reminders = (
+            MobileReminder.objects.filter(recipient=request.user)
+            .filter(Q(read_at__isnull=True) | Q(created_at__gte=since))
+            .select_related("sent_by")[:REMINDERS_MAX]
+        )
+        return Response(
+            {
+                "results": [
+                    {
+                        "id": r.id,
+                        "message": r.message,
+                        "sent_by": _sender_label(r.sent_by),
+                        "created_at": r.created_at.isoformat(),
+                        "read_at": r.read_at.isoformat() if r.read_at else None,
+                    }
+                    for r in reminders
+                ]
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    def post(self, request):
+        from authentication.models import MobileReminder
+
+        ids = [i for i in request.data.get("ids", []) if str(i).isdigit()] if isinstance(request.data, dict) else []
+        updated = MobileReminder.objects.filter(recipient=request.user, id__in=ids, read_at__isnull=True).update(
+            read_at=timezone.now()
+        )
+        if updated:
+            request.user.update_last_activity()
+        return Response({"read": updated}, status=status.HTTP_200_OK)

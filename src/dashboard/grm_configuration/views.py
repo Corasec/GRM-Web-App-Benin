@@ -27,7 +27,7 @@ from dashboard.grm_configuration.forms import (
     IssueTypeForm,
 )
 from dashboard.mixins import PageMixin
-from issues.deadlines import committee_deadline_impact
+from issues.deadlines import committee_deadline_impact, touch_issues_in_progress
 from issues.models import IssueCategory, IssueDepartment, IssueStatus, IssueSubType, IssueType
 from wizard import constants as wizard_cons
 from wizard.views import SummaryView
@@ -158,6 +158,14 @@ class IssueCategoryUpdateView(ConfigurationFormMixin, generic.UpdateView):
     form_class = IssueCategoryForm
     title = _("Edit category")
 
+    def form_valid(self, form):
+        changed = "processing_days" in form.changed_data
+        response = super().form_valid(form)
+        if changed:
+            # The mobile app gets the new deadline of the issues in progress
+            touch_issues_in_progress(category=self.object)
+        return response
+
 
 def record_change(user, obj, message):
     """Trace a configuration change in the history of the Django administration."""
@@ -197,6 +205,7 @@ class CommitteeDeadlineUpdateView(ConfigurationFormMixin, generic.UpdateView):
         if impact["newly_overdue"] and not self.request.POST.get("confirmed"):
             return self.render_to_response(self.get_context_data(form=form, impact=impact, new_days=new_days))
         response = super().form_valid(form)
+        touch_issues_in_progress(department=self.object)
         record_change(
             self.request.user,
             self.object,
