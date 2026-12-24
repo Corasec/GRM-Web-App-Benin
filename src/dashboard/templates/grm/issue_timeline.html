@@ -23,7 +23,7 @@
 							<span class="text-muted"> · {% translate 'GRM system' %}</span>
 						{% endif %}
 					</h3>
-					{% if item.committee or item.status or item.text or item.attachment %}
+					{% if item.committee or item.status or item.text or item.attachment or item.files %}
 						<div class="timeline-body">
 							{% if item.committee %}
 								<div>
@@ -55,7 +55,38 @@
 									<a href="{% url 'dashboard:grm:issue_attachment_file' obj.id item.attachment.id %}" target="_blank">
 										<i class="fas fa-file mr-1"></i>{{ item.attachment.filename }}
 									</a>
+									{% if item.before_step_links %}
+										<span class="badge badge-light border ml-1 before-step-links"
+											  title="{% translate 'Sent before the files were linked to their step: the step it documents is only given by its description.' %}">
+											{% translate 'Before the link to the steps' %}
+										</span>
+									{% endif %}
 								</div>
+							{% endif %}
+							{% if item.files %}
+								{% if content_hidden %}
+									<div class="mt-1 text-muted small"><i class="fas fa-paperclip mr-1"></i>
+										{% blocktranslate count count=item.files|length %}{{ count }} file{% plural %}{{ count }} files{% endblocktranslate %}
+									</div>
+								{% else %}
+									<div class="step-files d-flex flex-wrap align-items-start mt-2">
+										{% for file in item.files %}
+											{% url 'dashboard:grm:issue_attachment_file' obj.id file.attachment.id as file_url %}
+											{% if file.kind == 'image' %}
+												<a href="{{ file_url }}" target="_blank" class="mr-2 mb-2" title="{{ file.attachment.filename }}">
+													<img src="{{ file_url }}" alt="{{ file.attachment.filename }}" loading="lazy"
+														 class="img-thumbnail" style="width: 96px; height: 96px; object-fit: cover;">
+												</a>
+											{% elif file.kind == 'audio' %}
+												<audio controls preload="none" src="{{ file_url }}" class="mr-2 mb-2"></audio>
+											{% else %}
+												<a href="{{ file_url }}" target="_blank" class="btn btn-sm btn-outline-secondary mr-2 mb-2">
+													<i class="fas fa-file mr-1"></i>{{ file.attachment.filename }}
+												</a>
+											{% endif %}
+										{% endfor %}
+									</div>
+								{% endif %}
 							{% endif %}
 						</div>
 					{% endif %}

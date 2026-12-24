@@ -26,6 +26,7 @@
 							{{ attachment.filename }}
 						</a>
 						{% if attachment.description %}<small class="d-block text-muted">{{ attachment.description }}</small>{% endif %}
+						{% if attachment.comment_id %}<small class="d-block text-muted"><i class="fas fa-link mr-1"></i>{% translate 'Linked to its step in the history' %}</small>{% elif attachment.before_step_links %}<span class="badge badge-light border before-step-links" title="{% translate 'Sent before the files were linked to their step: the step it documents is only given by its description.' %}">{% translate 'Before the link to the steps' %}</span>{% endif %}
 						{% endif %}
 					</div>
 				</div>

@@ -151,6 +151,14 @@ def _committee(user):
     return {"name": user.name, "level": level}
 
 
+def attachment_kind(attachment):
+    """``image``, ``audio`` or ``file``, from the file name."""
+    import mimetypes
+
+    mime = mimetypes.guess_type(attachment.file.name or "")[0] or ""
+    return mime.split("/")[0] if mime.split("/")[0] in ("image", "audio") else "file"
+
+
 def _item(kind, when, **extra):
     icon, color = ICONS.get(kind, ICONS["comment"])
     return {"kind": kind, "date": when, "icon": icon, "color": color, **extra}
@@ -175,6 +183,8 @@ def build_timeline(issue):
     )
     linked_comments = {e.comment_id for e in events if e.comment_id}
     items = []
+    # Item showing each step (comment), to put its files under it
+    step_items = {}
     for event in events:
         text_label = TEXT_LABELS.get(event.kind) if event.text else None
         items.append(
@@ -191,8 +201,11 @@ def build_timeline(issue):
                 text_label=text_label,
                 comment=event.comment.comment if event.comment else "",
                 rebuilt=False,
+                files=[],
             )
         )
+        if event.comment_id:
+            step_items[event.comment_id] = items[-1]
 
     partial = not any(e.kind == IssueEvent.RECEIVED for e in events)
     if partial:
@@ -209,10 +222,16 @@ def build_timeline(issue):
                 user=comment.user,
                 text=comment.comment,
                 rebuilt=False,
+                files=[],
             )
         )
+        step_items[comment.id] = items[-1]
 
     for attachment in issue.attachments.filter(deleted_date__isnull=True).select_related("uploaded_by"):
+        file_kind = attachment_kind(attachment)
+        if attachment.comment_id in step_items:
+            step_items[attachment.comment_id]["files"].append({"attachment": attachment, "kind": file_kind})
+            continue
         items.append(
             _item(
                 "attachment",
@@ -221,9 +240,13 @@ def build_timeline(issue):
                 user=attachment.uploaded_by,
                 text=attachment.description,
                 attachment=attachment,
+                file_kind=file_kind,
+                before_step_links=attachment.before_step_links,
                 rebuilt=False,
             )
         )
+    for item in step_items.values():
+        item["files"].sort(key=lambda f: f["attachment"].created_date)
 
     items.sort(key=lambda item: (item["date"] or timezone.now(), _ORDER.get(item["kind"], 5)))
     return items, partial

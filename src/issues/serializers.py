@@ -593,6 +593,7 @@ class CommentSerializer(serializers.ModelSerializer):
             'due_date',
             'created_date',
             'updated_date',
+            'client_id',
         ]
 
 
@@ -605,9 +606,16 @@ class CommentCreateSerializer(serializers.ModelSerializer):
     in the view.
     """
 
+    client_id = serializers.CharField(max_length=64, required=False, allow_blank=True)
+    created_date = serializers.DateTimeField(required=False)
+
     class Meta:
         model = Comment
-        fields = ['comment']
+        # client_id: identifier of the step on the phone; created_date: when it was entered there
+        fields = ['comment', 'client_id', 'created_date']
+
+    def validate_client_id(self, value):
+        return value.strip() or None
 
 
 class IssueAttachmentSerializer(serializers.ModelSerializer):
@@ -641,8 +649,20 @@ class IssueAttachmentSerializer(serializers.ModelSerializer):
             'created_date',
             'updated_date',
             'deleted_date',
+            'comment',
+            'step_client_id',
+            'before_step_links',
         ]
-        read_only_fields = ['id', 'url', 'uploaded_by', 'created_date', 'updated_date', 'deleted_date']
+        read_only_fields = [
+            'id',
+            'url',
+            'uploaded_by',
+            'created_date',
+            'updated_date',
+            'deleted_date',
+            'comment',
+            'before_step_links',
+        ]
 
     def to_representation(self, instance):
         # The file is reached through a signed link (direct /media/attachments/ access is closed);
@@ -662,7 +682,10 @@ class IssueAttachmentCreateSerializer(serializers.ModelSerializer):
     field is not included here as it will be set automatically by the view.
     """
 
+    created_date = serializers.DateTimeField(required=False)
+
     class Meta:
         model = IssueAttachment
-        fields = ['file', 'description']
-        extra_kwargs = {'description': {'required': False}}
+        # step_client_id: identifier of the step the file documents; created_date: when it was added
+        fields = ['file', 'description', 'step_client_id', 'created_date']
+        extra_kwargs = {'description': {'required': False}, 'step_client_id': {'required': False}}

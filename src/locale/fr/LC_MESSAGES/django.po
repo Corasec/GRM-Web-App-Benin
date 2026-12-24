@@ -4173,3 +4173,23 @@ msgid "With this processing time, %(count)s issue in progress becomes overdue no
 msgid_plural "With this processing time, %(count)s issues in progress become overdue now: they will be escalated automatically within a few minutes."
 msgstr[0] "Avec ce délai, %(count)s plainte en cours passe en retard dès maintenant : elle sera escaladée automatiquement dans quelques minutes."
 msgstr[1] "Avec ce délai, %(count)s plaintes en cours passent en retard dès maintenant : elles seront escaladées automatiquement dans quelques minutes."
+
+msgid "Mobile identifier"
+msgstr "Identifiant mobile"
+
+msgid "Sent before the link to the steps"
+msgstr "Envoyé avant le rattachement aux étapes"
+
+msgid "Sent before the files were linked to their step: the step it documents is only given by its description."
+msgstr "Envoyé avant le rattachement des fichiers à leur étape : l'étape concernée n'est indiquée que par sa description."
+
+msgid "Before the link to the steps"
+msgstr "Avant rattachement aux étapes"
+
+msgid "Linked to its step in the history"
+msgstr "Rattaché à son étape dans l'historique"
+
+msgid "%(count)s file"
+msgid_plural "%(count)s files"
+msgstr[0] "%(count)s fichier"
+msgstr[1] "%(count)s fichiers"
