@@ -47,6 +47,26 @@
 		</div>
 	{% else %}
 		<div class="card">
+			<div class="card-header"><h3 class="card-title text-bold">{% translate "Common password" %}</h3></div>
+			<form method="post" action="{% url 'dashboard:training_area:common-password' %}" autocomplete="off">
+				{% csrf_token %}
+				<div class="card-body">
+					<p class="small text-muted">
+						{% blocktranslate %}For a training session: the same password for every training account, chosen by you and stored nowhere. Accounts added later take it too. Change it at the end of the session.{% endblocktranslate %}
+					</p>
+					{% if common_password %}<p class="small text-success"><i class="fas fa-check"></i> {% translate "A common password is in place." %}</p>{% endif %}
+					<div class="form-inline">
+						<input type="text" class="form-control mr-2" name="password" placeholder="{% translate 'At least 8 characters, letters and digits' %}" style="min-width: 280px" required minlength="8" autocomplete="off">
+						<button type="submit" class="btn btn-primary"
+								onclick="return confirm('{% translate "Apply this password to every training account?" %}');">
+							{% translate "Apply to all training accounts" %}
+						</button>
+					</div>
+				</div>
+			</form>
+		</div>
+
+		<div class="card">
 			<div class="card-header">
 				<h3 class="card-title text-bold">{% translate "Accounts" %} ({{ accounts|length }})</h3>
 				<div class="card-tools">

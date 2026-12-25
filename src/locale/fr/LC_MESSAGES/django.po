@@ -4333,3 +4333,28 @@ msgstr "Créer des plaintes d'exemple"
 
 msgid "One issue per step: to accept, in progress, overdue, escalated, sensitive, resolved, rejected"
 msgstr "Une plainte par étape : à accepter, en cours, en retard, escaladée, sensible, résolue, rejetée"
+
+msgid "The new accounts use the common password."
+msgstr "Les nouveaux comptes utilisent le mot de passe commun."
+
+#, python-format
+msgid "Common password applied to %(count)s training account(s)."
+msgstr "Mot de passe commun appliqué à %(count)s compte(s) de formation."
+
+msgid "Common password"
+msgstr "Mot de passe commun"
+
+msgid "For a training session: the same password for every training account, chosen by you and stored nowhere. Accounts added later take it too. Change it at the end of the session."
+msgstr "Pour une séance de formation : le même mot de passe pour tous les comptes de formation, choisi par vous et enregistré nulle part en clair. Les comptes ajoutés ensuite le reprennent aussi. Changez-le à la fin de la séance."
+
+msgid "A common password is in place."
+msgstr "Un mot de passe commun est en place."
+
+msgid "At least 8 characters, letters and digits"
+msgstr "Au moins 8 caractères, lettres et chiffres"
+
+msgid "Apply this password to every training account?"
+msgstr "Appliquer ce mot de passe à tous les comptes de formation ?"
+
+msgid "Apply to all training accounts"
+msgstr "Appliquer à tous les comptes de formation"

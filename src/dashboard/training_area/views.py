@@ -19,6 +19,7 @@ from dashboard.mixins import PageMixin
 from issues.models import AdministrativeRegion, IssueAttachment
 from issues.training import (
     TRAINING_TOP_NAME,
+    common_password_hash,
     add_training_village,
     delete_issue_files,
     generate_training_samples,
@@ -26,6 +27,7 @@ from issues.training import (
     purge_training_data,
     purge_training_issues,
     reset_training_password,
+    set_common_training_password,
     setup_training_area,
     training_accounts,
     training_data_counts,
@@ -38,6 +40,9 @@ SESSION_KEY = "training_area_passwords"
 
 def _remember_passwords(request, passwords):
     """Passwords are shown once (next page display), never stored on the server."""
+    if any(value is None for value in passwords.values()):
+        messages.info(request, _("The new accounts use the common password."), extra_tags="info")
+    passwords = {email: value for email, value in passwords.items() if value}
     if passwords:
         shown = dict(request.session.get(SESSION_KEY) or {})
         shown.update(passwords)
@@ -84,6 +89,7 @@ class TrainingAreaHomeView(PageMixin, GrmOwnerPermissionMixin, generic.TemplateV
             .order_by("-id")
         )
         context["counts"] = training_data_counts()
+        context["common_password"] = common_password_hash() is not None
         return context
 
 
@@ -114,6 +120,27 @@ class TrainingAreaSetupView(GrmOwnerPermissionMixin, generic.View):
         top = get_training_top()
         if top is not None:
             record_change(request.user, top, "Training area set up")
+        return HttpResponseRedirect(HOME_URL)
+
+
+class TrainingCommonPasswordView(GrmOwnerPermissionMixin, generic.View):
+    """Same password for every training account, typed by the administrator (training sessions)."""
+
+    http_method_names = ["post"]
+
+    def post(self, request):
+        try:
+            count = set_common_training_password(request.POST.get("password") or "")
+        except ValueError as error:
+            messages.error(request, str(error), extra_tags="danger")
+            return HttpResponseRedirect(HOME_URL)
+        top = get_training_top()
+        if top is not None:
+            record_change(request.user, top, "Training area: common password applied")
+        messages.success(
+            request, _("Common password applied to %(count)s training account(s).") % {"count": count},
+            extra_tags="success",
+        )
         return HttpResponseRedirect(HOME_URL)
 
 
