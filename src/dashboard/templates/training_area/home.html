@@ -107,6 +107,13 @@
 			<div class="card-header">
 				<h3 class="card-title text-bold">{% translate "Training issues" %} ({{ counts.issues }})</h3>
 				<div class="card-tools">
+					<form method="post" action="{% url 'dashboard:training_area:setup' %}" class="d-inline">
+						{% csrf_token %}
+						<input type="hidden" name="action" value="samples">
+						<button type="submit" class="btn btn-sm btn-outline-primary" title="{% translate 'One issue per step: to accept, in progress, overdue, escalated, sensitive, resolved, rejected' %}">
+							<i class="fas fa-magic"></i> {% translate "Create example issues" %}
+						</button>
+					</form>
 					<a href="{% url 'dashboard:grm:review_issues' %}?training=1" class="btn btn-sm btn-outline-secondary">
 						<i class="fas fa-list"></i> {% translate "Open in the issue list" %}
 					</a>
