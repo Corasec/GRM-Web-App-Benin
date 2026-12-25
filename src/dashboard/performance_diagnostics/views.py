@@ -64,6 +64,7 @@ from dashboard.user_management.constants import (
     CASE_MANAGER_DISPLAY,
     FACILITATOR_DISPLAY,
 )
+from issues.training import real_issues
 from issues.models import AdministrativeRegion, Issue, IssueCategory, IssueStatus
 
 
@@ -204,7 +205,7 @@ class StatusBottleneckMetricsAPIView(SupervisionAndAJAXMixin, generic.View):
 
         # Helper to count confirmed issues for terminal statuses (only used when snapshot missing)
         def _count_confirmed_issues_for_status(status_obj):
-            qs = Issue.objects.filter(confirmed=True, status=status_obj)
+            qs = real_issues(Issue.objects.filter(confirmed=True, status=status_obj))
             if region:
                 try:
                     descendant_ids = region.get_descendant_ids()
@@ -377,7 +378,7 @@ class RegionPerformanceAPIView(SupervisionAndAJAXMixin, DataTableMixin, generic.
             except (AdministrativeRegion.DoesNotExist, ValueError):
                 return qs.none()
 
-            children_qs = region.children.all()
+            children_qs = region.children.filter(is_training=False)
             if not children_qs.exists():
                 self._no_children = True
                 self._message = no_sublevel_available_msg
@@ -388,7 +389,7 @@ class RegionPerformanceAPIView(SupervisionAndAJAXMixin, DataTableMixin, generic.
         else:
             root_region = AdministrativeRegion.objects.filter(parent__isnull=True).first()
             if root_region:
-                children_qs = root_region.children.all()
+                children_qs = root_region.children.filter(is_training=False)
                 if not children_qs.exists():
                     self._no_children = True
                     self._message = no_sublevel_available_msg
@@ -470,7 +471,7 @@ class InactiveUsersAPIView(SupervisionAndAJAXMixin, DataTableMixin, generic.View
 
         threshold = self.parse_int(request.GET.get('inactivity_threshold'), ACTIVE_DAYS)
         qs = (
-            User.objects.filter(accounts, is_active=True)
+            User.objects.filter(accounts, is_active=True, is_training_account=False)
             .filter(not_seen_since_q(threshold))
             .select_related(
                 'governmentworker',
@@ -880,7 +881,7 @@ class TableAIInsightAPIView(SupervisionAndAJAXMixin, generic.View):
 
         # Get regions to show (children of selected region, or children of root)
         if region:
-            children = region.children.all()
+            children = region.children.filter(is_training=False)
             if children.exists():
                 qs = qs.filter(region__in=children)
             else:
@@ -888,7 +889,7 @@ class TableAIInsightAPIView(SupervisionAndAJAXMixin, generic.View):
         else:
             root_region = AdministrativeRegion.objects.filter(parent__isnull=True).first()
             if root_region:
-                children = root_region.children.all()
+                children = root_region.children.filter(is_training=False)
                 if children.exists():
                     qs = qs.filter(region__in=children)
                 else:
@@ -922,7 +923,7 @@ class TableAIInsightAPIView(SupervisionAndAJAXMixin, generic.View):
         all_ids = list(gw_ids | fac_ids)
 
         users_qs = (
-            User.objects.filter(id__in=all_ids, is_active=True)
+            User.objects.filter(id__in=all_ids, is_active=True, is_training_account=False)
             .filter(not_seen_since_q(ACTIVE_DAYS))
             .select_related('governmentworker', 'facilitator')
             .annotate(

@@ -19,4 +19,5 @@ urlpatterns = [
     ),
     path("grm-configuration/", include("dashboard.grm_configuration.urls")),
     path("mobile-app/", include("dashboard.mobile_app.urls")),
+    path("training-area/", include("dashboard.training_area.urls")),
 ]

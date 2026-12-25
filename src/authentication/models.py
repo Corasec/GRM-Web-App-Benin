@@ -50,6 +50,8 @@ class User(AbstractUser):
         blank=True, null=True, verbose_name=_("mobile app last seen"),
         help_text=_("Last API call from the eMGP app with this account"),
     )
+    # Mobile account of the training area (issues/training.py): left out of follow-up and statistics
+    is_training_account = models.BooleanField(default=False, db_index=True, verbose_name=_("training account"))
 
     def __str__(self):
         return self.email

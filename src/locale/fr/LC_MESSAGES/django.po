@@ -4214,3 +4214,112 @@ msgstr "gestionnaire MGP"
 
 msgid "%(count)d reminder(s) left in the mobile app (shown at its next synchronisation)"
 msgstr "%(count)d rappel(s) déposé(s) dans l'application mobile (affiché(s) à sa prochaine synchronisation)"
+
+msgid "Training area"
+msgstr "Espace formation"
+
+msgid "training account"
+msgstr "compte de formation"
+
+msgid "This location cannot be used with this account (training area)."
+msgstr "Cette localité ne peut pas être utilisée avec ce compte (espace formation)."
+
+msgid "This region belongs to the training area: its accounts are managed on the Training area page."
+msgstr "Cette localité appartient à l'espace formation : ses comptes se gèrent depuis la page Espace formation."
+
+#, python-format
+msgid "%(count)s training issue(s) deleted."
+msgstr "%(count)s plainte(s) de formation supprimée(s)."
+
+msgid "A village was added to the training area."
+msgstr "Un village a été ajouté à l'espace formation."
+
+msgid "Add a village"
+msgstr "Ajouter un village"
+
+msgid "Code"
+msgstr "Code"
+
+msgid "Create the training area"
+msgstr "Créer l'espace formation"
+
+#, python-format
+msgid "Currently: %(issues)s issue(s), %(attachments)s attachment(s), %(reminders)s reminder(s). Nothing outside the training area is touched."
+msgstr "Actuellement : %(issues)s plainte(s), %(attachments)s pièce(s) jointe(s), %(reminders)s rappel(s). Rien en dehors de l'espace formation n'est touché."
+
+msgid "Delete the training data (issues, attachments, reminders); keep the accounts and villages"
+msgstr "Supprimer les données de formation (plaintes, pièces jointes, rappels) ; garder les comptes et les villages"
+
+msgid "Delete this attachment?"
+msgstr "Supprimer cette pièce jointe ?"
+
+msgid "Delete this issue and its attachments?"
+msgstr "Supprimer cette plainte et ses pièces jointes ?"
+
+msgid "Fictitious département, commune, arrondissement and villages, with their own committees and field staff, to test the whole circuit and to train new users. Their issues never reach a real committee, their messages (SMS, e-mail) are never sent, and they are left out of every figure, list and export. Training accounts only see training locations on the app, which shows a \"Training account\" banner."
+msgstr "Département, commune, arrondissement et villages fictifs, avec leurs propres comités et agents de terrain, pour tester tout le circuit et former de nouveaux utilisateurs. Leurs plaintes n'atteignent jamais un vrai comité, leurs messages (SMS, e-mail) ne sont jamais envoyés, et elles sont exclues de tous les chiffres, listes et exports. Les comptes de formation ne voient que les localités de formation dans l'application, qui affiche un bandeau « Compte de formation »."
+
+msgid "Issues of the training area only (left out of the list otherwise)"
+msgstr "Uniquement les plaintes de l'espace formation (exclues de la liste sinon)"
+
+msgid "Login (e-mail)"
+msgstr "Identifiant (e-mail)"
+
+msgid "No training issue."
+msgstr "Aucune plainte de formation."
+
+msgid "Open in the issue list"
+msgstr "Ouvrir dans la liste des plaintes"
+
+msgid "Print"
+msgstr "Imprimer"
+
+msgid "Purge"
+msgstr "Purger"
+
+msgid "Remove the whole training area (data, accounts and villages)"
+msgstr "Supprimer tout l'espace formation (données, comptes et villages)"
+
+msgid "Reset the password of this account?"
+msgstr "Réinitialiser le mot de passe de ce compte ?"
+
+msgid "TRAINING"
+msgstr "FORMATION"
+
+msgid "The attachment was deleted."
+msgstr "La pièce jointe a été supprimée."
+
+msgid "The issue was deleted."
+msgstr "La plainte a été supprimée."
+
+msgid "The training area has not been created yet."
+msgstr "L'espace formation n'a pas encore été créé."
+
+msgid "The training area is ready."
+msgstr "L'espace formation est prêt."
+
+msgid "The training area was removed."
+msgstr "L'espace formation a été supprimé."
+
+msgid "These passwords are shown only once: print or note them now. They can be reset later."
+msgstr "Ces mots de passe ne sont affichés qu’une seule fois : imprimez-les ou notez-les maintenant. Ils pourront être réinitialisés plus tard."
+
+msgid "Training accounts: sign-in details"
+msgstr "Comptes de formation : identifiants de connexion"
+
+msgid "Training issues"
+msgstr "Plaintes de formation"
+
+#, python-format
+msgid "Type %(word)s to confirm."
+msgstr "Tapez %(word)s pour confirmer."
+
+#, python-format
+msgid "Type %(word)s to confirm"
+msgstr "Tapez %(word)s pour confirmer"
+
+msgid "Villages:"
+msgstr "Villages :"
+
+msgid "draft"
+msgstr "brouillon"

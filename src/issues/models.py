@@ -60,6 +60,9 @@ class AdministrativeRegion(models.Model):
         'self', on_delete=models.CASCADE, null=True, blank=True, related_name='children', db_index=True
     )
     hierarchical_name = models.TextField(default='', db_index=True, verbose_name=_('Hierarchical Name'))
+    # Training area (issues/training.py): fictitious branch for tests and trainings. Its issues never
+    # leave it (routing, escalation) and are left out of every statistic, list and export.
+    is_training = models.BooleanField(default=False, db_index=True, verbose_name=_('Training area'))
     created_date = models.DateTimeField(auto_now_add=True, verbose_name=_('Created at'))
     updated_date = models.DateTimeField(auto_now=True, verbose_name=_('Updated at'))
 
@@ -835,6 +838,14 @@ class Issue(models.Model):
         target = self.category.assigned_department
 
         target_region = region.get_ancestor_at_level(target.administrative_level_id)
+        if region.is_training and (target_region is None or not target_region.is_training):
+            # Training area: the levels above the branch (national committee) are played by the
+            # committee placed on the top of the branch; the issue never reaches a real committee.
+            from issues.training import training_top
+
+            top = training_top(region)
+            if target_region is not None or target.administrative_level_id == top.administrative_level_id:
+                target_region = top
         if target_region is not None:
             worker = (
                 GovernmentWorker.objects.filter(department_id=target.department_id, administrative_region=target_region)
@@ -844,6 +855,8 @@ class Issue(models.Model):
             if worker:
                 return worker.user
             start = target_region.parent
+            if region.is_training and (start is None or not start.is_training):
+                return None  # never climb out of the training area
         else:
             # The issue is located above the target level (e.g. reported at commune level
             # for a village-level category): look from the issue region itself.
@@ -894,6 +907,8 @@ class Issue(models.Model):
         region = region or self.current_committee_region()
         if region is None:
             return None
+        if region.is_training and (region.parent is None or not region.parent.is_training):
+            return None  # top of the training area: nothing above it
         return find_committee_account_upwards(region.parent)
 
     def get_assignee_to_de_escalate(self, region=None):
@@ -932,7 +947,11 @@ def find_committee_account_upwards(region):
     village (CCGP) -> commune (CLGP) -> country (national committee); arrondissement and
     département have no department attached and are therefore skipped.
     """
+    # An issue of the training area never leaves it (see issues/training.py)
+    confined = region is not None and region.is_training
     while region is not None:
+        if confined and not region.is_training:
+            return None
         account = committee_account_at(region)
         if account:
             return account
@@ -945,8 +964,14 @@ def committee_account_at(region):
     User of the committee account placed on ``region``, or ``None``. Only departments attached
     to the region level in the wizard count (e.g. CLGP at commune level).
     """
+    levels = [region.administrative_level_id]
+    if region.is_training and (region.parent is None or not region.parent.is_training):
+        # Top of the training area: hosts the national committee of the area
+        root = AdministrativeRegion.objects.filter(parent__isnull=True).only("administrative_level_id").first()
+        if root is not None:
+            levels.append(root.administrative_level_id)
     department_ids = IssueDepartmentAdministrativeLevel.objects.filter(
-        administrative_level_id=region.administrative_level_id
+        administrative_level_id__in=levels
     ).values("department_id")
     worker = (
         GovernmentWorker.objects.filter(department_id__in=department_ids, administrative_region=region)

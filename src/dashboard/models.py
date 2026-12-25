@@ -185,7 +185,7 @@ class PerformanceMetrics(models.Model):
         from issues.models import Issue
 
         # Base queryset for confirmed issues
-        base_qs = Issue.objects.filter(confirmed=True)
+        base_qs = Issue.objects.filter(confirmed=True, administrative_region__is_training=False)
 
         # Apply filters (region descendant logic already in get_descendant_ids)
         if region:
@@ -209,9 +209,11 @@ class PerformanceMetrics(models.Model):
         prev_lookback_start = lookback_start - timedelta(days=lookback_days)
         prev_lookback_end = lookback_start
 
-        active_users = User.objects.filter(is_active=True, last_seen__range=[lookback_start, end_date]).count()
+        active_users = User.objects.filter(
+            is_active=True, is_training_account=False, last_seen__range=[lookback_start, end_date]
+        ).count()
         prev_active_users = User.objects.filter(
-            is_active=True, last_seen__range=[prev_lookback_start, prev_lookback_end]
+            is_active=True, is_training_account=False, last_seen__range=[prev_lookback_start, prev_lookback_end]
         ).count()
         active_change = cls._calculate_percentage_change(active_users, prev_active_users)
 
@@ -530,20 +532,24 @@ class RegionPerformanceMetrics(models.Model):
             return cached
 
         active_gov = GovernmentWorker.objects.filter(
-            administrative_region_id__in=region_ids, user__last_seen__gte=start_date, user__last_seen__lte=end_date
+            administrative_region_id__in=region_ids, user__is_training_account=False, user__last_seen__gte=start_date, user__last_seen__lte=end_date
         ).values_list('user_id', flat=True)
 
         active_fac = Facilitator.objects.filter(
-            administrative_region_id__in=region_ids, user__last_seen__gte=start_date, user__last_seen__lte=end_date
+            administrative_region_id__in=region_ids, user__is_training_account=False, user__last_seen__gte=start_date, user__last_seen__lte=end_date
         ).values_list('user_id', flat=True)
 
         active_users = set(active_gov) | set(active_fac)
 
-        total_gov = GovernmentWorker.objects.filter(administrative_region_id__in=region_ids).values_list(
+        total_gov = GovernmentWorker.objects.filter(
+            administrative_region_id__in=region_ids, user__is_training_account=False
+        ).values_list(
             'user_id', flat=True
         )
 
-        total_fac = Facilitator.objects.filter(administrative_region_id__in=region_ids).values_list(
+        total_fac = Facilitator.objects.filter(
+            administrative_region_id__in=region_ids, user__is_training_account=False
+        ).values_list(
             'user_id', flat=True
         )
 
@@ -589,7 +595,7 @@ class RegionPerformanceMetrics(models.Model):
             except Exception:
                 region_ids = [region.id]
 
-        base_q = Q(confirmed=True)
+        base_q = Q(confirmed=True, administrative_region__is_training=False)
         if region_ids is not None:
             base_q &= Q(administrative_region_id__in=region_ids)
         if category is not None:

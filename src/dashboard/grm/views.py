@@ -67,6 +67,7 @@ from issues.models import (
     SensitiveDataAccess,
 )
 from issues.timeline import build_timeline, link_comment
+from issues.training import can_see_training_area
 
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
 
@@ -576,6 +577,7 @@ class ReviewIssuesFormView(PageMixin, LoginRequiredMixin, generic.FormView):
         context = super().get_context_data(**kwargs)
         context["can_export"] = can_export(self.request.user)
         context["can_export_summaries"] = can_export_summaries(self.request.user)
+        context["can_see_training"] = can_see_training_area(self.request.user)
         return context
 
 
@@ -593,6 +595,7 @@ class IssueListView(LoginRequiredAndAJAXRequestMixin, generic.View):
         qs, sort = order_issues(qs, params.get("sort"))
         qs = qs.select_related(
             "category",
+            "administrative_region",
             "issue_type",
             "status",
             "assignee__governmentworker__department",
@@ -967,7 +970,7 @@ class GetChoicesForNextAdministrativeLevelView(LoginRequiredAndAJAXRequestMixin,
         exclude_lower_level = request.GET.get("exclude_lower_level", None)
         government_worker_id = request.GET.get("government_worker", None)
 
-        children = region.children.all()
+        children = region.children.filter(is_training=False)  # training area: own page
 
         # Filter by GovernmentWorker's administrative region family if provided
         if government_worker_id:
@@ -1152,6 +1155,9 @@ class GetRegionChoicesForSelect2View(LoginRequiredAndAJAXRequestMixin, generic.V
         with_issues = request.GET.get('with_issues')
 
         qs = AdministrativeRegion.objects.all().select_related('administrative_level')
+        # Training area: offered only to administrators looking at it (issue list toggle)
+        if not (request.GET.get('training') == '1' and can_see_training_area(request.user)):
+            qs = qs.filter(is_training=False)
 
         if selected_id:
             qs = qs.filter(id=selected_id)

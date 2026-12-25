@@ -80,7 +80,8 @@ def account_versions():
     tree = RegionTree()
     rows = []
 
-    for worker in GovernmentWorker.objects.select_related("user", "department").filter(user__is_active=True):
+    real = {"user__is_active": True, "user__is_training_account": False}
+    for worker in GovernmentWorker.objects.select_related("user", "department").filter(**real):
         user = worker.user
         region_name = tree.regions.get(worker.administrative_region_id, {}).get("name", "")
         rows.append(
@@ -97,7 +98,7 @@ def account_versions():
             )
         )
 
-    for facilitator in Facilitator.objects.select_related("user").filter(user__is_active=True):
+    for facilitator in Facilitator.objects.select_related("user").filter(**real):
         user = facilitator.user
         rows.append(
             AccountVersion(

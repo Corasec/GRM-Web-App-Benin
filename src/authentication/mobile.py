@@ -124,4 +124,6 @@ def build_mobile_profile(user):
         # Field staff role ("FC" community facilitator, "SC" communal supervisor), "" for committees
         "field_role": user.facilitator.role if account_type == ACCOUNT_TYPE_FACILITATOR else "",
         "location": {"mode": mode, "regions": [_location_choice_data(r) for r in regions]},
+        # Training account: the app shows a "training account" banner (see issues/training.py)
+        "training": bool(user.is_training_account),
     }

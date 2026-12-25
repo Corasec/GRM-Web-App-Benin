@@ -75,7 +75,9 @@ def mobile_adoption():
     versions = {}
     for key, group in groups.items():
         # Last use: opening the app and reading one's issues counts (``authentication.activity``)
-        rows = User.objects.filter(is_active=True, **group["filter"]).values_list("last_seen", "mobile_app_version")
+        rows = User.objects.filter(is_active=True, is_training_account=False, **group["filter"]).values_list(
+            "last_seen", "mobile_app_version"
+        )
         figures = {"key": key, "label": group["label"], "total": 0, "active_7": 0, "active_30": 0, "never": 0,
                    "outdated": 0}
         for last_activity, version in rows:

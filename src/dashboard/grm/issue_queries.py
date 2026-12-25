@@ -13,6 +13,7 @@ from dashboard.grm.permissions import can_view_all_issues
 from grm.constants import ANONYMOUS_CHOICE
 from issues.deadlines import filter_overdue
 from issues.models import AdministrativeRegion, Issue
+from issues.training import can_see_training_area, real_issues, training_issues
 
 
 def visible_issues_q(user):
@@ -67,6 +68,11 @@ def text_search_q(text):
 def filter_issues(user, params, use_period=True):
     """Confirmed issues visible to ``user``, narrowed by the page parameters ``params``."""
     qs = Issue.objects.filter(confirmed=True).filter(visible_issues_q(user))
+    # Training area: left out of the lists, figures and exports; an administrator may look at it alone
+    if params.get("training") == "1" and can_see_training_area(user):
+        qs = training_issues(qs)
+    else:
+        qs = real_issues(qs)
 
     if use_period:
         start_date = date_param(params, "start_date")

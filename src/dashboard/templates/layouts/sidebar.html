@@ -80,6 +80,13 @@
 							<p>{% translate "Mobile app" %}</p>
 						</a>
 					</li>
+					<li class="nav-item">
+						<a href="{% url 'dashboard:training_area:home' %}"
+						   class="nav-link {% if active_level1 == 'training_area' %}active{% endif %}">
+							<i class="nav-icon fas fa-chalkboard-teacher"></i>
+							<p>{% translate "Training area" %}</p>
+						</a>
+					</li>
 				{% endif %}
 			</ul>
 		</nav>

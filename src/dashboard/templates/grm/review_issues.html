@@ -31,6 +31,12 @@
 								<input type="checkbox" class="custom-control-input" id="id_overdue" name="overdue">
 								<label class="custom-control-label" for="id_overdue">{{ form.overdue.label }}</label>
 							</div>
+							{% if can_see_training %}
+								<div class="custom-control custom-switch" title="{% translate 'Issues of the training area only (left out of the list otherwise)' %}">
+									<input type="checkbox" class="custom-control-input" id="id_training" name="training">
+									<label class="custom-control-label" for="id_training">{% translate "Training area" %} <span class="badge badge-warning">{% translate "TRAINING" %}</span></label>
+								</div>
+							{% endif %}
 						</div>
 						<div class="col-md-4">
 							{% bootstrap_field form.start_date show_label=False %}
@@ -140,6 +146,7 @@
                 if (value) params[name] = value;
             });
             if ($('#id_overdue').is(':checked')) params.overdue = '1';
+            if ($('#id_training').is(':checked')) params.training = '1';
             if (state.page > 1) params.page = state.page;
             if (state.sort !== DEFAULT_SORT) params.sort = state.sort;
             if (state.page_size !== DEFAULT_PAGE_SIZE) params.page_size = state.page_size;
@@ -227,6 +234,7 @@
                 if (params.get(name)) field(name).val(params.get(name));
             });
             $('#id_overdue').prop('checked', !!params.get('overdue'));
+            $('#id_training').prop('checked', !!params.get('training'));
             state.page = parseInt(params.get('page') || '1', 10) || 1;
             state.sort = params.get('sort') || DEFAULT_SORT;
             state.page_size = params.get('page_size') || DEFAULT_PAGE_SIZE;
@@ -276,11 +284,13 @@
         });
         field('q').on('keyup', delay(reloadFromFirstPage, 400));
         $('#id_overdue').on('change', reloadFromFirstPage);
+        $('#id_training').on('change', reloadFromFirstPage);
         $('.issues-filter select').on('change', reloadFromFirstPage);
 
         $("#clear_all_filters").on("click", function () {
             $('.issues-filter input[type=text], .issues-filter input:not([type])').val('');
             $('#id_overdue').prop('checked', false);
+            $('#id_training').prop('checked', false);
             $('.issues-filter select').val(null).trigger('change.select2');
             reloadFromFirstPage();
         });
@@ -327,7 +337,7 @@
                 dataType: 'json',
                 delay: 250,
                 data: function (params) {
-                    return {q: params.term};
+                    return {q: params.term, training: $('#id_training').is(':checked') ? '1' : ''};
                 },
                 processResults: function (data) {
                     return {results: data};

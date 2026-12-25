@@ -46,9 +46,18 @@ def mask_email(email):
     return f"{name[:1]}•••@{domain}" if domain else "••"
 
 
+def _is_training(log):
+    """Messages about the training area are never sent (see issues/training.py)."""
+    issue = log.get("issue")
+    region = getattr(issue, "administrative_region", None) if issue is not None else None
+    if region is not None and region.is_training:
+        return True
+    return bool(getattr(log.get("recipient_user"), "is_training_account", False))
+
+
 def _deliver(channel, send, recipient, shown, body, subject="", **log):
     entry = OutgoingMessage(channel=channel, recipient=shown, body=body, subject=subject, **log)
-    if not is_live():
+    if not is_live() or _is_training(log):
         entry.status = OutgoingMessage.SIMULATED
         entry.save()
         logger.info("Messaging simulation: %s %s not sent (%s)", channel, log.get("kind"), shown)
