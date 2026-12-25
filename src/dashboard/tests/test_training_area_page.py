@@ -83,3 +83,38 @@ class TrainingAreaPageTest(TrainingAreaTest):
 
 # Not collected twice: the parent class runs in its own module
 del TrainingAreaTest
+
+
+@pytest.mark.django_db
+class TrainingCommonPasswordTest(TrainingAreaPageTest):
+    URL = reverse_lazy("dashboard:training_area:common-password")
+
+    def test_common_password_for_every_training_account_only(self):
+        self.client.post(self.URL, {"password": "Formation2027"})
+        for user in User.objects.filter(is_training_account=True):
+            assert user.check_password("Formation2027")
+        self.real_ccgp.refresh_from_db()
+        assert not self.real_ccgp.check_password("Formation2027")
+        assert self.client.get(HOME).context["common_password"] is True
+        assert LogEntry.objects.filter(change_message="Training area: common password applied").exists()
+
+    def test_weak_password_refused(self):
+        before = self.account("formation.fc@mgp.bj").password
+        for weak in ("", "court1", "sanschiffre", "12345678"):
+            self.client.post(self.URL, {"password": weak})
+        assert self.account("formation.fc@mgp.bj").password == before
+
+    def test_accounts_added_later_take_the_common_password(self):
+        self.client.post(self.URL, {"password": "Formation2027"})
+        self.client.post(reverse("dashboard:training_area:setup"), {"action": "village"})
+        assert self.account("formation.ccgp4@mgp.bj").check_password("Formation2027")
+        assert self.client.get(HOME).context["passwords"] == []  # nothing new to show
+
+    def test_without_common_password_new_accounts_get_their_own(self):
+        self.client.post(reverse("dashboard:training_area:setup"), {"action": "village"})
+        shown = dict(self.client.get(HOME).context["passwords"])
+        assert self.account("formation.ccgp4@mgp.bj").check_password(shown["formation.ccgp4@mgp.bj"])
+
+    def test_only_owner_and_superusers(self):
+        self.client.force_login(self.real_national)
+        assert self.client.post(self.URL, {"password": "Formation2027"}).status_code == 403

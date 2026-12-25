@@ -29,7 +29,7 @@ class Command(BaseCommand):
         if created:
             self.stdout.write("Accounts created now (password shown once):")
             for email, password in created.items():
-                self.stdout.write(f"  {email}  {password}")
+                self.stdout.write(f"  {email}  {password or '(common password)'}")
         else:
             self.stdout.write("No new account (existing passwords unchanged).")
         if options["samples"]:

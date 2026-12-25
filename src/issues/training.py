@@ -161,7 +161,19 @@ def _region(name, level, parent):
     return region
 
 
-def _account(email, first_name, last_name, created):
+def common_password_hash():
+    """
+    Hash shared by every training account when a common password was applied (see
+    ``set_common_training_password``), else ``None``. New accounts take it, so the password
+    given to the trainees keeps working; the password itself is never stored.
+    """
+    from authentication.models import User
+
+    hashes = set(User.objects.filter(is_training_account=True).values_list("password", flat=True)[:500])
+    return hashes.pop() if len(hashes) == 1 else None
+
+
+def _account(email, first_name, last_name, created, shared_hash=None):
     from authentication.models import User
 
     user = User.objects.filter(email=email).first()
@@ -170,7 +182,6 @@ def _account(email, first_name, last_name, created):
             user.is_training_account = True
             user.save(update_fields=["is_training_account"])
         return user, False
-    password = generate_password()
     user = User(
         username=email,
         email=email,
@@ -178,19 +189,24 @@ def _account(email, first_name, last_name, created):
         last_name=last_name,
         is_training_account=True,
     )
-    user.set_password(password)
+    if shared_hash:
+        user.password = shared_hash
+        created[email] = None  # common password: nothing new to show
+    else:
+        password = generate_password()
+        user.set_password(password)
+        created[email] = password
     user.save()
-    created[email] = password
     return user, True
 
 
-def _committee(email, first_name, last_name, department, region, created):
+def _committee(email, first_name, last_name, department, region, created, shared_hash=None):
     from authentication.models import GovernmentWorker
 
     worker = GovernmentWorker.objects.filter(department=department, administrative_region=region).first()
     if worker is not None:
         return worker.user
-    user, _ = _account(email, first_name, last_name, created)
+    user, _ = _account(email, first_name, last_name, created, shared_hash)
     GovernmentWorker.objects.get_or_create(user=user, defaults={"department": department, "administrative_region": region})
     return user
 
@@ -200,7 +216,8 @@ def setup_training_area(villages=DEFAULT_VILLAGES):
     """
     Create (or complete) the training area: branch, committees, field staff. Can be run again:
     what exists is kept. Returns ``{email: password}`` for the accounts created now (passwords are
-    not stored anywhere else: give them to the trainees, or reset them later).
+    not stored anywhere else: give them to the trainees, or reset them later). When a common
+    password is in place, the new accounts take it and their value is ``None``.
     """
     from authentication.models import Facilitator
 
@@ -208,6 +225,7 @@ def setup_training_area(villages=DEFAULT_VILLAGES):
     if len(levels) < 3:
         raise ValueError("The region tree needs at least three levels to host a training area.")
     created = {}
+    shared_hash = common_password_hash()
 
     # Branch: one region per intermediate level, then the villages
     parent = root
@@ -225,29 +243,29 @@ def setup_training_area(villages=DEFAULT_VILLAGES):
     # Committees: national one on the top of the branch, then one per level hosting committees
     for department in _departments_at(levels[0]):
         _committee(
-            f"formation.national@{TRAINING_EMAIL_DOMAIN}", department.name, "Formation", department, top, created
+            f"formation.national@{TRAINING_EMAIL_DOMAIN}", department.name, "Formation", department, top, created, shared_hash
         )
     for region in branch:
         for department in _departments_at(region.administrative_level):
             slug = department.name.lower().replace(" ", "")
             _committee(
-                f"formation.{slug}@{TRAINING_EMAIL_DOMAIN}", department.name, region.name, department, region, created
+                f"formation.{slug}@{TRAINING_EMAIL_DOMAIN}", department.name, region.name, department, region, created, shared_hash
             )
     for index, village in enumerate(village_regions, start=1):
         for department in _departments_at(village_level):
             slug = department.name.lower().replace(" ", "")
             _committee(
-                f"formation.{slug}{index}@{TRAINING_EMAIL_DOMAIN}", department.name, village.name, department, village, created
+                f"formation.{slug}{index}@{TRAINING_EMAIL_DOMAIN}", department.name, village.name, department, village, created, shared_hash
             )
 
     # Field staff: a community facilitator covering the villages, a communal supervisor
     commune = next((r for r in branch if _departments_at(r.administrative_level)), branch[-1])
-    fc_user, _ = _account(f"formation.fc@{TRAINING_EMAIL_DOMAIN}", "FC", "Formation", created)
+    fc_user, _ = _account(f"formation.fc@{TRAINING_EMAIL_DOMAIN}", "FC", "Formation", created, shared_hash)
     fc, _ = Facilitator.objects.get_or_create(
         user=fc_user, defaults={"administrative_region": leaf_parent, "role": Facilitator.ROLE_COMMUNITY_FACILITATOR}
     )
     fc.villages.add(*village_regions)
-    sc_user, _ = _account(f"formation.sc@{TRAINING_EMAIL_DOMAIN}", "SC", "Formation", created)
+    sc_user, _ = _account(f"formation.sc@{TRAINING_EMAIL_DOMAIN}", "SC", "Formation", created, shared_hash)
     sc, _ = Facilitator.objects.get_or_create(
         user=sc_user, defaults={"administrative_region": commune, "role": Facilitator.ROLE_COMMUNAL_SUPERVISOR}
     )
@@ -276,6 +294,22 @@ def training_accounts():
         .select_related("governmentworker__department", "governmentworker__administrative_region", "facilitator")
         .order_by("email")
     )
+
+
+def set_common_training_password(password):
+    """Same password for every training account (training sessions); returns the number of accounts."""
+    from authentication.passwords import PASSWORD_RULE_MESSAGE, is_valid_password
+
+    if not is_valid_password(password):
+        raise ValueError(str(PASSWORD_RULE_MESSAGE))
+    users = list(training_accounts())
+    if not users:
+        raise ValueError("Create the training area first.")
+    users[0].set_password(password)
+    hashed = users[0].password
+    from authentication.models import User
+
+    return User.objects.filter(is_training_account=True).update(password=hashed)
 
 
 def reset_training_password(user):
