@@ -595,6 +595,7 @@ class IssueListView(LoginRequiredAndAJAXRequestMixin, generic.View):
         qs, sort = order_issues(qs, params.get("sort"))
         qs = qs.select_related(
             "category",
+            "administrative_region",
             "issue_type",
             "status",
             "assignee__governmentworker__department",
@@ -1154,6 +1155,9 @@ class GetRegionChoicesForSelect2View(LoginRequiredAndAJAXRequestMixin, generic.V
         with_issues = request.GET.get('with_issues')
 
         qs = AdministrativeRegion.objects.all().select_related('administrative_level')
+        # Training area: offered only to administrators looking at it (issue list toggle)
+        if not (request.GET.get('training') == '1' and can_see_training_area(request.user)):
+            qs = qs.filter(is_training=False)
 
         if selected_id:
             qs = qs.filter(id=selected_id)

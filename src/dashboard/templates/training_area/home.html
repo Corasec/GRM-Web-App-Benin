@@ -93,7 +93,7 @@
 								<form method="post" action="{% url 'dashboard:training_area:account' row.user.pk 'password' %}" class="d-inline"
 									  onsubmit="return confirm('{% translate "Reset the password of this account?" %}');">
 									{% csrf_token %}
-									<button type="submit" class="btn btn-xs btn-outline-warning"><i class="fas fa-key"></i> {% translate "New password" %}</button>
+									<button type="submit" class="btn btn-xs btn-outline-warning text-nowrap"><i class="fas fa-key"></i> {% translate "New password" %}</button>
 								</form>
 							</td>
 						</tr>

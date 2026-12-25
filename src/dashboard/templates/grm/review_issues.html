@@ -337,7 +337,7 @@
                 dataType: 'json',
                 delay: 250,
                 data: function (params) {
-                    return {q: params.term};
+                    return {q: params.term, training: $('#id_training').is(':checked') ? '1' : ''};
                 },
                 processResults: function (data) {
                     return {results: data};
