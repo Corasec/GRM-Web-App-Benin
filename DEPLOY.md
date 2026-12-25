@@ -21,8 +21,8 @@ updating both `docker-compose.yaml` and `nginx/default.conf` on the VM.
 
 ```bash
 cd GRM-Web-App-Benin/src
-docker build -t cosobenin/grm-app:v.2.2.0 .
-docker push cosobenin/grm-app:v.2.2.0
+docker build -t cosobenin/grm-app:v.2.3.0 .
+docker push cosobenin/grm-app:v.2.3.0
 ```
 
 Use a new tag for every release (never overwrite a tag): it makes rollbacks a one-line change.
@@ -39,7 +39,11 @@ home page and follow-up statistics, logged Excel exports, message log with simul
 (`MESSAGING_MODE`, replaces `TWILIO_DEBUG_MODE`), phone numbers normalised (`fix_phone_numbers`), detailed
 history of each issue with files linked to their step, account activity, committee deadlines and statuses
 in *GRM configuration* (the *Settings* page is removed), reminders and deadlines sent to the mobile app,
-CouchDB code removed, application run as the non-root user `app`).
+CouchDB code removed, application run as the non-root user `app`)., **`v.2.3.0`** (December 2026: follow-up
+statistics, dashboard fixes, **training area**: fictitious branch with its own committees and field staff,
+excluded from every figure, list and export, messages always simulated, page *Training area* to create it,
+manage its accounts (common password for a session), its issues and files, create example issues and
+purge it; command `setup_training_area [--samples]`; migrations `authentication 0032`, `issues 0046`).
 `v.2.0.0` and the first `v.2.1.0` contained local files (spreadsheets, media) and must be deleted
 from Docker Hub; `src/.dockerignore` now keeps local data out of the image.
 Put the tag of the release in `GRM_IMAGE` (`.env` on the VM).
@@ -47,7 +51,7 @@ Put the tag of the release in `GRM_IMAGE` (`.env` on the VM).
 **Before every push, check that no local data is in the image** (the Docker Hub repository is public):
 
 ```bash
-docker run --rm --entrypoint sh cosobenin/grm-app:v.2.2.0 -c \
+docker run --rm --entrypoint sh cosobenin/grm-app:v.2.3.0 -c \
   'cd /usr/appserver; find . -name "*.xlsx" -not -path "*/site-packages/*"; ls media attachments 2>/dev/null'
 # must print nothing
 ```
@@ -316,10 +320,10 @@ container with `docker compose cp`).
 
 ```bash
 # on your machine
-docker build -t cosobenin/grm-app:v.2.2.0 GRM-Web-App-Benin/src && docker push cosobenin/grm-app:v.2.2.0
+docker build -t cosobenin/grm-app:v.2.3.0 GRM-Web-App-Benin/src && docker push cosobenin/grm-app:v.2.3.0
 # on the VM
 cd ~/docker-app
-sed -i 's#^GRM_IMAGE=.*#GRM_IMAGE=cosobenin/grm-app:v.2.2.0#' .env
+sed -i 's#^GRM_IMAGE=.*#GRM_IMAGE=cosobenin/grm-app:v.2.3.0#' .env
 sudo docker compose pull && sudo docker compose up -d     # migrations run automatically
 ```
 
