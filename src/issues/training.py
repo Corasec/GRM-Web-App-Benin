@@ -369,3 +369,117 @@ def purge_training_data(delete_accounts=False):
             AdministrativeRegion.objects.filter(id=top.id).delete()  # cascades to the branch
             top = get_training_top()
     return deleted
+
+
+# --- Sample issues ---------------------------------------------------------------------------
+
+SAMPLE_PREFIX = "[Exemple]"
+
+
+def _status(**flags):
+    from issues.models import IssueStatus
+
+    return IssueStatus.objects.filter(**flags).order_by("id").first()
+
+
+def _sample_tracking_code():
+    from issues.models import Issue
+
+    while True:
+        code = "FORM" + "".join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(6))
+        if not Issue.objects.filter(tracking_code=code).exists():
+            return code
+
+
+@transaction.atomic
+def generate_training_samples():
+    """
+    Create a set of example issues in the training area, one per step of the circuit, to practise
+    on the app (committee and field staff accounts) and to show the dashboard during a training.
+    Returns the issues created.
+    """
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from authentication.models import User
+    from issues.escalation import escalate_issue
+    from issues.models import AdministrativeRegion, Comment, Issue, IssueCategory, IssueSubType
+
+    top = get_training_top()
+    if top is None:
+        raise ValueError("Create the training area first.")
+    villages = list(
+        AdministrativeRegion.objects.filter(id__in=top.get_descendant_ids(), children__isnull=True, is_training=True)
+        .order_by("name")
+    )
+    reporter = User.objects.filter(is_training_account=True, facilitator__isnull=False).order_by("email").first()
+    root_level = AdministrativeRegion.objects.filter(parent__isnull=True).values_list(
+        "administrative_level_id", flat=True
+    ).first()
+    village_level = villages[0].administrative_level_id
+    normal = (
+        IssueCategory.objects.filter(assigned_department__administrative_level_id=village_level).order_by("id").first()
+    )
+    sensitive = IssueCategory.objects.filter(assigned_department__administrative_level_id=root_level).order_by("id").first()
+    sub_type = IssueSubType.objects.select_related("parent").order_by("id").first()
+    registered, accepted = _status(initial_status=True), _status(open_status=True)
+    resolved, rejected = _status(final_status=True), _status(rejected_status=True)
+    if not (reporter and normal and sub_type and registered and accepted):
+        raise ValueError("Categories, types and statuses must be configured first (configuration wizard).")
+
+    def village(i):
+        return villages[i % len(villages)]
+
+    def create(text, region, category=None, status=None, days_ago=0):
+        issue = Issue(
+            description=f"{SAMPLE_PREFIX} {text}",
+            administrative_region=region,
+            category=category or normal,
+            issue_type=sub_type.parent,
+            issue_sub_type=sub_type,
+            status=registered,
+            reporter=reporter,
+            tracking_code=_sample_tracking_code(),
+            contact_medium="facilitator",
+            contact_information="",
+            location_description=region.name,
+            intake_date=timezone.now(),
+            confirmed=True,
+        )
+        issue.save()
+        issue.internal_code = issue.get_internal_code()
+        issue.assignee = issue.get_assignee()
+        issue.save()
+        if status is not None and status != registered:
+            issue.status = status
+            issue.save()
+        if days_ago:
+            moment = timezone.now() - timedelta(days=days_ago)
+            Issue.objects.filter(pk=issue.pk).update(intake_date=moment, created_date=moment)
+            issue.refresh_from_db()
+        return issue
+
+    def note(issue, text):
+        Comment.objects.create(issue=issue, user=issue.assignee, comment=text)
+
+    created = [
+        create("Puits du quartier en panne depuis une semaine (à accepter).", village(0)),
+        create("Clôture du chantier posée sur un passage (acceptée, en cours).", village(1), status=accepted),
+        create("Indemnisation d'une parcelle toujours pas versée (en retard).", village(2), status=accepted, days_ago=30),
+    ]
+    note(created[1], "Visite du site prévue avec le chef de village.")
+    escalated = create("Litige sur la liste des bénéficiaires (escaladée au CLGP).", village(0), status=accepted)
+    escalate_issue(escalated, user=escalated.assignee, reason="Hors de portée du comité de village.")
+    created.append(escalated)
+    if sensitive is not None:
+        created.append(create("Signalement sensible (traité par le comité national).", village(1), category=sensitive))
+    if resolved is not None:
+        done = create("Route d'accès abîmée par les camions (résolue).", village(2), status=accepted)
+        note(done, "Les ornières ont été comblées par l'entreprise.")
+        done.status = resolved
+        done.save()
+        created.append(done)
+    if rejected is not None:
+        created.append(create("Demande hors du champ du projet (rejetée).", village(0), status=rejected))
+    return created

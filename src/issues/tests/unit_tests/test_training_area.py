@@ -209,3 +209,36 @@ class TrainingAreaIntegrationTest(TrainingAreaTest):
         assert trainee_issue in only_training and real not in only_training
         manager = User.objects.create_user("manager", "manager@example.com", "x", grm_manager=True)
         assert list(filter_issues(manager, {"training": "1"})) == [real]  # not an administrator: ignored
+
+
+@pytest.mark.django_db
+class TrainingSamplesTest(TrainingAreaTest):
+    def setUp(self):
+        super().setUp()
+        self.resolved = IssueStatusFactory(name="Résolue", final_status=True)
+        self.rejected = IssueStatusFactory(name="Rejetée", rejected_status=True)
+        self.status.initial_status = True
+        self.status.save()
+        self.accepted = IssueStatusFactory(name="En cours", open_status=True)
+        from issues.factories import IssueSubTypeFactory
+
+        IssueSubTypeFactory()
+        self.ccgp.processing_days = 5  # deadline of the village committees
+        self.ccgp.save()
+
+    def test_one_example_per_step_inside_the_area(self):
+        from issues.deadlines import is_overdue
+        from issues.training import generate_training_samples
+
+        issues = generate_training_samples()
+        assert len(issues) == 7
+        assert all(i.administrative_region.is_training and i.description.startswith("[Exemple]") for i in issues)
+        assignees = {i.assignee.email for i in issues}
+        assert assignees <= {u.email for u in training_accounts()}
+        assert "formation.clgp@mgp.bj" in assignees and "formation.national@mgp.bj" in assignees
+        statuses = [i.status for i in issues]
+        assert self.resolved in statuses and self.rejected in statuses
+        assert any(is_overdue(i) for i in issues)
+        from issues.models import Issue
+
+        assert not real_issues(Issue.objects.all()).exists()

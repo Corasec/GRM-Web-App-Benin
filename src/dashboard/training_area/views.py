@@ -21,6 +21,7 @@ from issues.training import (
     TRAINING_TOP_NAME,
     add_training_village,
     delete_issue_files,
+    generate_training_samples,
     get_training_top,
     purge_training_data,
     purge_training_issues,
@@ -93,6 +94,13 @@ class TrainingAreaSetupView(GrmOwnerPermissionMixin, generic.View):
 
     def post(self, request):
         try:
+            if request.POST.get("action") == "samples":
+                count = len(generate_training_samples())
+                messages.success(
+                    request, _("%(count)s example issue(s) created.") % {"count": count}, extra_tags="success"
+                )
+                record_change(request.user, get_training_top(), "Training area: example issues created")
+                return HttpResponseRedirect(HOME_URL)
             if request.POST.get("action") == "village":
                 passwords = add_training_village()
                 messages.success(request, _("A village was added to the training area."), extra_tags="success")

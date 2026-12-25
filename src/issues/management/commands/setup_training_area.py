@@ -2,7 +2,7 @@
 Create (or complete) the training area: fictitious département, commune, arrondissement and
 villages with their committees and field staff (see issues/training.py). Can be run again.
 
-    python manage.py setup_training_area [--villages 3]
+    python manage.py setup_training_area [--villages 3] [--samples]
 
 The passwords of the accounts created now are printed once: give them to the trainees (they can
 be reset later from the dashboard, page "Training area").
@@ -10,7 +10,7 @@ be reset later from the dashboard, page "Training area").
 
 from django.core.management.base import BaseCommand, CommandError
 
-from issues.training import DEFAULT_VILLAGES, setup_training_area, training_accounts
+from issues.training import DEFAULT_VILLAGES, generate_training_samples, setup_training_area, training_accounts
 
 
 class Command(BaseCommand):
@@ -18,6 +18,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--villages", type=int, default=DEFAULT_VILLAGES, help="Number of training villages.")
+        parser.add_argument("--samples", action="store_true", help="Also create example issues (one per step).")
 
     def handle(self, *args, **options):
         try:
@@ -31,3 +32,5 @@ class Command(BaseCommand):
                 self.stdout.write(f"  {email}  {password}")
         else:
             self.stdout.write("No new account (existing passwords unchanged).")
+        if options["samples"]:
+            self.stdout.write(f"{len(generate_training_samples())} example issue(s) created.")

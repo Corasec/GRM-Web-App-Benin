@@ -4323,3 +4323,13 @@ msgstr "Villages :"
 
 msgid "draft"
 msgstr "brouillon"
+
+#, python-format
+msgid "%(count)s example issue(s) created."
+msgstr "%(count)s plainte(s) d'exemple créée(s)."
+
+msgid "Create example issues"
+msgstr "Créer des plaintes d'exemple"
+
+msgid "One issue per step: to accept, in progress, overdue, escalated, sensitive, resolved, rejected"
+msgstr "Une plainte par étape : à accepter, en cours, en retard, escaladée, sensible, résolue, rejetée"
