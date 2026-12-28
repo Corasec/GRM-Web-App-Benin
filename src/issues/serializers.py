@@ -8,6 +8,7 @@ from rest_framework.exceptions import MethodNotAllowed
 from authentication.serializers import UserBasicSerializer
 from grm.constants import (
     ALERT_CHOICE,
+    ANONYMOUS_CHOICE,
     CONTACT_INFO_EMAIL_ERROR_MESSAGE,
     CONTACT_INFO_NO_EMAIL_ERROR_MESSAGE,
     CONTACT_MEDIUM_ERROR_MESSAGE,
@@ -399,11 +400,14 @@ class IssueCreateSerializer(serializers.ModelSerializer):
             'assignee',
         ]
         extra_kwargs = {
-            "contact_medium": {"required": True, "allow_null": False, "allow_blank": False},
-            "contact_information": {"required": True, "allow_null": True, "allow_blank": True},
+            # Not given by the app (contact step skipped, or field left out when empty): the citizen is
+            # not contacted directly, the contact is empty. Refusing them blocked the phone for good.
+            "contact_medium": {"required": False, "allow_null": True, "allow_blank": False},
+            "contact_information": {"required": False, "allow_null": True, "allow_blank": True},
             # Only the categorisation is mandatory (COSO process): the description is optional
             "description": {"required": False, "allow_null": True, "allow_blank": True},
-            "intake_date": {"required": True, "allow_null": False},
+            # The app lets the date be skipped: received today (same default as the model)
+            "intake_date": {"required": False, "allow_null": True},
             "ongoing_issue": {"required": False, "default": False},
         }
 
@@ -451,6 +455,10 @@ class IssueCreateSerializer(serializers.ModelSerializer):
         """
         Performs object-level validation for cross-field dependencies.
         """
+        if not data.get('intake_date'):
+            data['intake_date'] = timezone.now()
+        if not data.get('contact_medium'):
+            data['contact_medium'] = ANONYMOUS_CHOICE
         contact_medium = data.get('contact_medium')
         contact_method = data.get('contact_method')
         contact_information = data.get('contact_information')

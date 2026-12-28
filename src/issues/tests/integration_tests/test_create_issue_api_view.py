@@ -123,9 +123,8 @@ class IssueCreateAPIViewTest(APITestCase):
     def test_create_issue_with_missing_required_field(self):
         self.client.force_authenticate(user=self.reporter_user)
 
+        # contact_medium and intake_date may be left out (see the tests at the end)
         test_cases = [
-            {"expected_error_field": "contact_medium"},
-            {"expected_error_field": "intake_date"},
             {"expected_error_field": "issue_type"},
             {"expected_error_field": "issue_sub_type"},
             {"expected_error_field": "tracking_code"},
@@ -551,3 +550,31 @@ class IssueCreateAPIViewTest(APITestCase):
         self.assertEqual(sms.call_args.args[1], "+22990000000")
         issue = Issue.objects.get()
         self.assertEqual(issue.contact_information, "*")
+
+    # --- fields the app may leave empty (an issue refused for good blocked the phone) -----------
+
+    def test_issue_without_intake_date_is_received_today(self):
+        self.client.force_authenticate(user=self.reporter_user)
+        for value in (None, "absent"):
+            data = {**self.__get_valid_data(), "tracking_code": f"NODATE-{value}"}
+            data.pop("assignee")
+            if value == "absent":
+                data.pop("intake_date")
+            else:
+                data["intake_date"] = None
+            before = timezone.now()
+            response = self.client.post(self.url, data=data, format="json")
+            self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+            self.assertGreaterEqual(Issue.objects.get(tracking_code=f"NODATE-{value}").intake_date, before)
+
+    def test_issue_without_contact_is_accepted(self):
+        from grm.constants import ANONYMOUS_CHOICE
+
+        self.client.force_authenticate(user=self.reporter_user)
+        data = {**self.__get_valid_data(), "tracking_code": "NOCONTACT"}
+        data.pop("assignee")
+        data.pop("contact_information")
+        data["contact_medium"] = None
+        response = self.client.post(self.url, data=data, format="json")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        self.assertEqual(Issue.objects.get(tracking_code="NOCONTACT").contact_medium, ANONYMOUS_CHOICE)
