@@ -21,8 +21,8 @@ updating both `docker-compose.yaml` and `nginx/default.conf` on the VM.
 
 ```bash
 cd GRM-Web-App-Benin/src
-docker build -t cosobenin/grm-app:v.2.3.2 .
-docker push cosobenin/grm-app:v.2.3.2
+docker build -t cosobenin/grm-app:v.2.3.3 .
+docker push cosobenin/grm-app:v.2.3.3
 ```
 
 Use a new tag for every release (never overwrite a tag): it makes rollbacks a one-line change.
@@ -51,7 +51,8 @@ marks the issue changed), same status steps on the mobile API as on the dashboar
 issue back gets its own processing time, manual reassignment reserved to the GRM owner, duplicated
 "status bottlenecks" periodic tasks removed; migration `dashboard 0006`)., **`v.2.3.2`** (December 2026: issues sent
 from the mobile app without intake date or contact no longer refused (received now, not contacted
-directly), location details shown on the issue page and returned to the mobile app).
+directly), location details shown on the issue page and returned to the mobile app), **`v.2.3.3`** (December 2026: command `remove_duplicate_steps` to remove
+the steps and history events saved several times by the mobile app; dry run by default, `--apply`).
 `v.2.0.0` and the first `v.2.1.0` contained local files (spreadsheets, media) and must be deleted
 from Docker Hub; `src/.dockerignore` now keeps local data out of the image.
 Put the tag of the release in `GRM_IMAGE` (`.env` on the VM).
@@ -59,7 +60,7 @@ Put the tag of the release in `GRM_IMAGE` (`.env` on the VM).
 **Before every push, check that no local data is in the image** (the Docker Hub repository is public):
 
 ```bash
-docker run --rm --entrypoint sh cosobenin/grm-app:v.2.3.2 -c \
+docker run --rm --entrypoint sh cosobenin/grm-app:v.2.3.3 -c \
   'cd /usr/appserver; find . -name "*.xlsx" -not -path "*/site-packages/*"; ls media attachments 2>/dev/null'
 # must print nothing
 ```
@@ -328,10 +329,10 @@ container with `docker compose cp`).
 
 ```bash
 # on your machine
-docker build -t cosobenin/grm-app:v.2.3.2 GRM-Web-App-Benin/src && docker push cosobenin/grm-app:v.2.3.2
+docker build -t cosobenin/grm-app:v.2.3.3 GRM-Web-App-Benin/src && docker push cosobenin/grm-app:v.2.3.3
 # on the VM
 cd ~/docker-app
-sed -i 's#^GRM_IMAGE=.*#GRM_IMAGE=cosobenin/grm-app:v.2.3.2#' .env
+sed -i 's#^GRM_IMAGE=.*#GRM_IMAGE=cosobenin/grm-app:v.2.3.3#' .env
 sudo docker compose pull && sudo docker compose up -d     # migrations run automatically
 ```
 
