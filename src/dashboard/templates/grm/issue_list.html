@@ -4,7 +4,7 @@
 	<tr>
 		<td>
 			<a href="{% url 'dashboard:grm:issue_detail' issue.id %}">
-				{{ issue.internal_code }}
+				{% if issue.internal_code %}{{ issue.internal_code }}{% else %}<em>{% translate "Awaiting assignment" %}</em>{% endif %}
 			</a>
 			{% if issue.administrative_region.is_training %}<span class="badge badge-warning">{% translate "TRAINING" %}</span>{% endif %}
 		</td>

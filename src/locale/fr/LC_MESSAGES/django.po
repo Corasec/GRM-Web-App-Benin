@@ -4358,3 +4358,8 @@ msgstr "Appliquer ce mot de passe à tous les comptes de formation ?"
 
 msgid "Apply to all training accounts"
 msgstr "Appliquer à tous les comptes de formation"
+
+#: dashboard/templates/grm/issue_list.html:7
+#: dashboard/templates/grm/issue_detail.html:9
+msgid "Awaiting assignment"
+msgstr "En attente d'assignation"
