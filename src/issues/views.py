@@ -462,10 +462,12 @@ class IssueCreateAPIView(CreateAPIView):
         """
         try:
             # Issue already received (the phone sent it again: answer lost, sync retried): answer
-            # with it, create nothing. Only for the same reporter: a code used by another account
-            # stays refused by the validation.
-            tracking_code = request.data.get("tracking_code") if hasattr(request.data, "get") else None
-            if tracking_code:
+            # with it, create nothing. Only when the app asks for it (return_existing): older apps
+            # call this endpoint first for any save and rely on the refusal to send their update.
+            # Only for the same reporter: a code used by another account stays refused.
+            data = request.data if hasattr(request.data, "get") else {}
+            tracking_code = data.get("tracking_code")
+            if tracking_code and str(data.get("return_existing", "")).lower() in ("true", "1"):
                 existing = Issue.objects.filter(tracking_code=tracking_code, reporter=request.user).first()
                 if existing is not None:
                     return Response(
