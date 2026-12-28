@@ -578,3 +578,14 @@ class IssueCreateAPIViewTest(APITestCase):
         response = self.client.post(self.url, data=data, format="json")
         self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
         self.assertEqual(Issue.objects.get(tracking_code="NOCONTACT").contact_medium, ANONYMOUS_CHOICE)
+
+    def test_location_details_are_kept_and_given_back_to_the_phones(self):
+        self.client.force_authenticate(user=self.reporter_user)
+        data = {**self.__get_valid_data(), "tracking_code": "LIEU1", "location_description": "Près du marché"}
+        data.pop("assignee")
+        response = self.client.post(self.url, data=data, format="json")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        self.assertEqual(Issue.objects.get(tracking_code="LIEU1").location_description, "Près du marché")
+
+        listed = self.client.get(reverse("issues:list-reported-issues"))
+        self.assertEqual(listed.data["results"][0]["location_description"], "Près du marché")

@@ -244,10 +244,12 @@ class IssueSerializer(serializers.ModelSerializer):
             'contact_medium',
             'contact_method',
             'deadline',
+            'location_description',
         ]
         read_only_fields = [
             'id',
             'intake_date',
+            'location_description',
             'reporter',
             'assignee',
             'administrative_region',

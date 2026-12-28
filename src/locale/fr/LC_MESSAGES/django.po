@@ -4370,3 +4370,6 @@ msgid ""
 msgstr ""
 "Ce changement de statut n'est pas possible : une plainte est d'abord "
 "acceptée ou rejetée, puis résolue une fois acceptée."
+
+msgid "Location details"
+msgstr "Précisions sur le lieu"

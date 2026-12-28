@@ -207,6 +207,16 @@
 							{% endif %}
 						</div>
 					</div>
+					{% if obj.location_description %}
+						<div class="row mr-2 mb-2" id="location-details">
+							<div class="col-md-3">
+								<label class="label-align">{% translate 'Location details' %}</label>
+							</div>
+							<div class="col-md-9">
+								{% if confidential or content_hidden %}<em class="text-muted">{% translate 'Confidential content' %}</em>{% else %}{{ obj.location_description|linebreaksbr }}{% endif %}
+							</div>
+						</div>
+					{% endif %}
 					<div class="row mr-2 mb-2">
 						<div class="col-md-3">
 							<label class="label-align">
