@@ -214,3 +214,16 @@ class IssueAttachmentCreateAPIViewTest(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(IssueAttachment.objects.get(issue=self.issue).description, '')
+
+    def test_a_new_file_marks_the_issue_changed(self):
+        from django.utils import timezone
+
+        from issues.models import Issue
+
+        Issue.objects.filter(pk=self.issue.pk).update(updated_date=timezone.now() - timezone.timedelta(days=2))
+        before = timezone.now()
+        self.client.force_authenticate(user=self.reporter_user)
+        response = self.client.post(self.url, self.valid_data, format='multipart')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.issue.refresh_from_db()
+        self.assertGreaterEqual(self.issue.updated_date, before)
