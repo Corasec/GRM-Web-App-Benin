@@ -506,19 +506,29 @@ class IssueCreateAPIViewTest(APITestCase):
 
     def test_same_issue_sent_again_by_its_reporter_is_not_duplicated(self):
         self.client.force_authenticate(user=self.reporter_user)
-        first = self.client.post(self.url, data=self.__get_valid_data(), format="json")
-        again = self.client.post(self.url, data=self.__get_valid_data(), format="json")
+        data = {**self.__get_valid_data(), "return_existing": True}
+        first = self.client.post(self.url, data=data, format="json")
+        again = self.client.post(self.url, data=data, format="json")
 
         self.assertEqual(first.status_code, status.HTTP_201_CREATED)
         self.assertEqual(again.status_code, status.HTTP_200_OK)
         self.assertEqual(Issue.objects.count(), 1)
         self.assertEqual(again.data["data"]["id"], first.data["data"]["id"])
 
+    def test_without_return_existing_a_second_send_is_still_refused(self):
+        """Older apps try a creation before every save and need the refusal to send their update."""
+        self.client.force_authenticate(user=self.reporter_user)
+        self.client.post(self.url, data=self.__get_valid_data(), format="json")
+        again = self.client.post(self.url, data=self.__get_valid_data(), format="json")
+
+        self.assertEqual(again.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(Issue.objects.count(), 1)
+
     def test_code_of_another_account_stays_refused(self):
         self.client.force_authenticate(user=self.reporter_user)
         self.client.post(self.url, data=self.__get_valid_data(), format="json")
         self.client.force_authenticate(user=self.assignee_user)
-        data = self.__get_valid_data()
+        data = {**self.__get_valid_data(), "return_existing": True}
         data["reporter"] = self.assignee_user.pk
         response = self.client.post(self.url, data=data, format="json")
 
