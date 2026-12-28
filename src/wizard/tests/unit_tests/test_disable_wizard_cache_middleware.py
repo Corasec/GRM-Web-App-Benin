@@ -24,15 +24,15 @@ class TestDisableWizardCacheMiddleware(TestCase):
         assert resp["Pragma"] == "no-cache"
         assert resp["Expires"] == "0"
 
-    def test_non_wizard_url_has_normal_cache_headers(self):
-        """Non-wizard URLs should not include no-cache headers."""
+    def test_non_wizard_url_has_the_general_never_cache_headers(self):
+        """Other pages are never cached either (general rule), with the headers of Django."""
         self.client.force_login(self.user)
         resp = self.client.get(self.dashboard_url)
 
         assert resp.status_code == 404
-        assert "Cache-Control" not in resp
-        assert "Pragma" not in resp
-        assert "Expires" not in resp
+        assert "no-store" in resp["Cache-Control"]
+        assert resp["Cache-Control"] != "no-store, no-cache, must-revalidate, max-age=0"
+        assert "Expires" in resp
 
     def test_anonymous_user_wizard_url_no_cache(self):
         """Even for anonymous users, wizard URLs must disable caching."""

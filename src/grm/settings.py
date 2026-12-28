@@ -75,6 +75,8 @@ INSTALLED_APPS += CREATED_APPS + THIRD_PARTY_APPS
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # No page nor API answer kept in a cache (mobile app, browser, proxy)
+    "grm.middleware.no_store.NeverCacheMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "grm.middleware.locale.CustomLocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
