@@ -30,6 +30,14 @@ def can_supervise(user):
     return can_view_all_issues(user)
 
 
+def can_reassign_issue(user):
+    """
+    Assignment is automatic (location, category, escalation chain). Changing it by hand is an
+    exception reserved to the GRM owner (and superusers).
+    """
+    return bool(user and user.is_authenticated and (user.is_superuser or getattr(user, "grm_owner", False)))
+
+
 def user_can_access_issue(user, issue):
     """
     Check if the user can access (read) an issue.

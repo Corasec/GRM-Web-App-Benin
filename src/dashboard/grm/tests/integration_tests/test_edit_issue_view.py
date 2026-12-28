@@ -20,7 +20,7 @@ from issues.factories import (
 class EditIssueViewTest(DashboardTestCase):
     """
     Integration tests for EditIssueView.
-    Ensures that only GRM Managers can edit issues.
+    Assignment is automatic: only the GRM owner can change it by hand.
     """
 
     def setUp(self):
@@ -36,9 +36,9 @@ class EditIssueViewTest(DashboardTestCase):
         )
         self.url = reverse("dashboard:grm:edit_issue", kwargs={"issue": self.issue.id})
 
-    def test_post_requires_grm_manager(self):
-        """GRM manager can POST to edit issue (200)."""
-        grm_manager = UserFactory(grm_manager=True)
+    def test_post_allowed_for_grm_owner(self):
+        """The GRM owner can reassign an issue by hand (200)."""
+        grm_manager = UserFactory(grm_owner=True, grm_manager=True)
         # create a valid government worker to assign
         worker = GovernmentWorkerFactory(administrative_region=self.root_region).user
         data = {"assignee": str(worker.id)}
@@ -54,7 +54,7 @@ class EditIssueViewTest(DashboardTestCase):
         assert resp.status_code == 403
 
     def test_post_updates_issue_fields(self):
-        grm_manager = UserFactory(grm_manager=True)
+        grm_manager = UserFactory(grm_owner=True, grm_manager=True)
         new_assignee = GovernmentWorkerFactory(
             administrative_region=self.root_region,
         ).user
@@ -72,7 +72,7 @@ class EditIssueViewTest(DashboardTestCase):
         assert self.issue.assignee == new_assignee
 
     def test_post_invalid_assignee_does_not_change_issue(self):
-        grm_manager = UserFactory(grm_manager=True)
+        grm_manager = UserFactory(grm_owner=True, grm_manager=True)
         bad_id = 999999
         data = {"assignee": str(bad_id)}
         resp = self.post(self.url, data=data, ajax=True, user=grm_manager)
@@ -86,7 +86,7 @@ class EditIssueViewTest(DashboardTestCase):
         """
         Posting to edit (assign) an issue should send a notification if the issue has a contact_method.
         """
-        grm_manager = UserFactory(grm_manager=True)
+        grm_manager = UserFactory(grm_owner=True, grm_manager=True)
         new_assignee = GovernmentWorkerFactory(administrative_region=self.root_region).user
 
         # Create issue with contact information
@@ -120,7 +120,7 @@ class AssigneeChoicesTest(DashboardTestCase):
 
     def setUp(self):
         super().setUp()
-        self.manager = UserFactory(grm_manager=True)
+        self.manager = UserFactory(grm_owner=True, grm_manager=True)
         self.real_worker = GovernmentWorkerFactory(administrative_region=self.root_region).user
         self.other_worker = GovernmentWorkerFactory(administrative_region=self.root_region).user
         self.training_worker = GovernmentWorkerFactory(administrative_region=self.root_region).user
@@ -151,3 +151,34 @@ class AssigneeChoicesTest(DashboardTestCase):
         url = reverse("dashboard:grm:edit_issue", kwargs={"issue": self.issue.id})
         resp = self.post(url, data={}, ajax=True, user=self.manager)
         assert resp.status_code == 404
+
+
+class ReassignmentReservedToOwnerTest(DashboardTestCase):
+    """Assignment is automatic: a GRM manager sees the assignee but cannot change it."""
+
+    def setUp(self):
+        super().setUp()
+        self.worker = GovernmentWorkerFactory(administrative_region=self.root_region).user
+        self.other = GovernmentWorkerFactory(administrative_region=self.root_region).user
+        self.issue = IssueFactory(confirmed=True, administrative_region=self.root_region, assignee=self.worker)
+
+    def test_grm_manager_cannot_reassign(self):
+        manager = UserFactory(grm_manager=True)
+        url = reverse("dashboard:grm:edit_issue", kwargs={"issue": self.issue.id})
+        resp = self.post(url, data={"assignee": str(self.other.id)}, ajax=True, user=manager)
+        assert resp.status_code == 403
+        self.issue.refresh_from_db()
+        assert self.issue.assignee == self.worker
+
+    def test_grm_manager_sees_the_assignee_without_the_list(self):
+        manager = UserFactory(grm_manager=True)
+        self.client.force_login(manager)
+        html = self.client.get(reverse("dashboard:grm:issue_detail", kwargs={"issue": self.issue.id})).content.decode()
+        assert 'id="id_assignee"' not in html
+        assert self.worker.name in html
+
+    def test_owner_gets_the_list(self):
+        owner = UserFactory(grm_owner=True, grm_manager=True)
+        self.client.force_login(owner)
+        html = self.client.get(reverse("dashboard:grm:issue_detail", kwargs={"issue": self.issue.id})).content.decode()
+        assert 'id="id_assignee"' in html
