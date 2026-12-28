@@ -6,7 +6,7 @@
 			<div class="card h-100">
 				<div class="card-header">
 					<h3 class="card-title">
-						{{ obj.internal_code }}
+						{% if obj.internal_code %}{{ obj.internal_code }}{% else %}<em>{% translate "Awaiting assignment" %}</em>{% endif %}
 						{% if obj.administrative_region.is_training %}<span class="badge badge-warning">{% translate "TRAINING" %}</span>{% endif %}
 					</h3>
 				</div>
