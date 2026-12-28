@@ -26,8 +26,11 @@ class UnassignedIssueNumberTest(DashboardTestCase):
     def test_list(self):
         html = self.get(reverse("dashboard:grm:issue_list"), ajax=True, user=self.manager).json()["html"]
         assert "WAIT1-1" in html and "DDI01-001-7" in html
-        assert "None" not in html
-        assert "Awaiting assignment" in html or "En attente d" in html
+        # Number cell of the row (the rest of the page holds random factory data)
+        row = next(r for r in html.split("<tr>") if "WAIT1-1" in r)
+        number_cell = row.split("</a>", 1)[0]
+        assert "None" not in number_cell
+        assert "Awaiting assignment" in number_cell or "En attente d" in number_cell
 
     def test_french_wording(self):
         with translation.override("fr"):

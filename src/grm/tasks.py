@@ -5,20 +5,18 @@ from celery.schedules import crontab
 from django.core.management import call_command
 from django.db.models import Q
 from django.utils import timezone
-from django.utils.translation import gettext as _
 
 from dashboard.constants import MONTHLY_CHOICE, QUARTERLY_CHOICE, WEEKLY_CHOICE
 from grm.celery_app import app
 from issues.deadlines import is_overdue
 from issues.drafts import purge_abandoned_drafts as purge_drafts
 from issues.escalation import escalate_issue
-from issues.models import Comment, Issue, IssueEvent
-from issues.timeline import link_comment
+from issues.assignment import ANONYMIZED_VALUE, complete_issue
+from issues.models import Issue, IssueEvent
 
 logger = logging.getLogger(__name__)
 
 
-ANONYMIZED_VALUE = "*"
 
 
 def _issues_needing_backfill():
@@ -56,66 +54,12 @@ def check_issues():
     }
     updated_issues = 0
     for issue in _issues_needing_backfill():
-        changed = False
-        new_assignee = None
-
-        # set internal_code if needed
-        if not issue.internal_code:
-            try:
-                issue.internal_code = issue.get_internal_code()
-                changed = True
-                result["internal_code_updated"].append(issue.id)
-            except Exception:
-                logger.exception("check_issues: cannot compute internal code for issue %s", issue.id)
-                result["errors"].append(f"Error trying to set internal code for issue with id {issue.id}")
-
-        # anonymize citizen name and contact information when not done yet
-        citizen = issue.citizen
-        contact_information = issue.contact_information
-        if (citizen and citizen.name != ANONYMIZED_VALUE) or (
-            contact_information and contact_information != ANONYMIZED_VALUE
-        ):
-            try:
-                issue.anonymize_issue_data()
-                changed = True
-                result["anonymized_data"].append(issue.id)
-            except Exception:
-                logger.exception("check_issues: cannot anonymize issue %s", issue.id)
-                result["errors"].append(f"Error trying to anonymize issue with id {issue.id}")
-
-        # set assignee if not defined yet
-        if not issue.assignee_id:
-            try:
-                new_assignee = issue.get_assignee()
-                if new_assignee:
-                    issue.assignee = new_assignee
-                    issue.timeline_assignment = {"kind": IssueEvent.ASSIGNED, "automatic": True}
-                    changed = True
-            except Exception:
-                new_assignee = None
-                logger.exception("check_issues: cannot find an assignee for issue %s", issue.id)
-                result["errors"].append(f"Error trying to set assignee for issue with id {issue.id}")
-
-        if not changed:
-            continue
-
-        try:
-            issue.save()
-        except Exception:
-            logger.exception("check_issues: cannot save issue %s", issue.id)
-            result["errors"].append(f"Error trying to save issue with id {issue.id}")
-            continue
-
-        updated_issues += 1
+        result.pop("updated", None)
+        new_assignee = complete_issue(issue, result)
+        if result.pop("updated", False):
+            updated_issues += 1
         if new_assignee:
             result["assignee_updated"].append(issue.id)
-            # System comment (user=None), created only once the assignment is persisted
-            comment = Comment.objects.create(
-                user=None,
-                comment=_("The issue has been assigned to %s.") % new_assignee.name,
-                issue=issue,
-            )
-            link_comment(issue, comment, IssueEvent.ASSIGNED)
 
     result["updated_issues"] = updated_issues
     return result
