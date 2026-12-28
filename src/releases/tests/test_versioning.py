@@ -1,4 +1,5 @@
 from datetime import timedelta
+from django.test import TestCase
 from io import BytesIO
 
 import pytest
@@ -96,6 +97,20 @@ class TestMiddleware:
         assert resp.status_code == 200
         worker.user.refresh_from_db()
         assert worker.user.mobile_app_version == "2.0.0"
+
+    def test_records_the_android_version_and_the_phone_sent_by_the_app(self):
+        worker = GovernmentWorkerFactory()
+        client = client_for(worker.user, "v2.1.0 - 24")
+        client.credentials(
+            HTTP_AUTHORIZATION=client._credentials["HTTP_AUTHORIZATION"],
+            HTTP_APP_VERSION="v2.1.0 - 24",
+            HTTP_DEVICE_OS="android 35",
+            HTTP_DEVICE_MODEL="samsung SM-A055F",
+        )
+        assert client.get(CATEGORIES_URL).status_code == 200
+        worker.user.refresh_from_db()
+        assert worker.user.mobile_os_version == "Android 15 (API 35)"
+        assert worker.user.mobile_device == "samsung SM-A055F"
 
     def test_refuses_versions_older_than_the_mandatory_release(self):
         worker = GovernmentWorkerFactory()
@@ -242,3 +257,42 @@ class TestReporting:
         assert reporting._sheet_title("A/B:C", used) == "A-B-C"
         assert reporting._sheet_title("a-b-c", used) == "a-b-c (2)"
         assert len(reporting._sheet_title("x" * 40, used)) == 31
+
+
+class PhoneTrackingTest(TestCase):
+    """Android version and phone of the last use of the app, recorded with the app version."""
+
+    def test_android_labels(self):
+        self.assertEqual(versioning.os_label("android 36"), "Android 16 (API 36)")
+        self.assertEqual(versioning.os_label("android 33"), "Android 13 (API 33)")
+        self.assertEqual(versioning.os_label("android 40"), "Android (API 40)")
+        self.assertEqual(versioning.os_label("ios 18"), "")
+        self.assertEqual(versioning.os_label(""), "")
+        self.assertEqual(versioning.device_label("samsung SM-A055F"), "samsung SM-A055F")
+        self.assertEqual(len(versioning.device_label("x" * 100)), 64)
+
+    def test_recorded_and_kept_when_an_older_app_does_not_send_it(self):
+        user = UserFactory()
+        self.assertTrue(versioning.record_app_version(user, "2.1.0 (24)", os_header="android 33", device_header="samsung SM-A055F"))
+        user.refresh_from_db()
+        self.assertEqual((user.mobile_os_version, user.mobile_device), ("Android 13 (API 33)", "samsung SM-A055F"))
+        # Same values a minute later: nothing written
+        self.assertFalse(versioning.record_app_version(user, "2.1.0 (24)", os_header="android 33", device_header="samsung SM-A055F"))
+        # Android updated on the phone: written at once
+        self.assertTrue(versioning.record_app_version(user, "2.1.0 (24)", os_header="android 35", device_header="samsung SM-A055F"))
+        user.refresh_from_db()
+        self.assertEqual(user.mobile_os_version, "Android 15 (API 35)")
+        # An app without the headers keeps what is known
+        versioning.record_app_version(user, "2.0.4 (6)", now=timezone.now() + timedelta(hours=1))
+        user.refresh_from_db()
+        self.assertEqual((user.mobile_app_version, user.mobile_os_version), ("2.0.4", "Android 15 (API 35)"))
+
+    def test_summary_per_android_version_and_phone(self):
+        rows = [
+            reporting.AccountVersion("a", "a", "", "CCGP", "", "D", "2.1.0", None, "up_to_date", "Android 13 (API 33)", "samsung SM-A055F"),
+            reporting.AccountVersion("b", "b", "", "CCGP", "", "D", "2.1.0", None, "up_to_date", "Android 15 (API 35)", "samsung SM-A055F"),
+            reporting.AccountVersion("c", "c", "", "CCGP", "", "D", "", None, "never_seen"),
+        ]
+        android, devices = reporting.phone_summary(rows)
+        self.assertEqual(android, [("Android 15 (API 35)", 1), ("Android 13 (API 33)", 1), ("", 1)])
+        self.assertEqual(devices, [("samsung SM-A055F", 2), ("", 1)])

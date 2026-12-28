@@ -40,6 +40,7 @@ class MobileAppHomeView(PageMixin, GrmOwnerPermissionMixin, generic.FormView):
         versions, departments = reporting.version_summary(accounts)
         context["installed_versions"] = versions
         context["departments"] = departments
+        context["android_versions"], context["devices"] = reporting.phone_summary(accounts)
         context["accounts_count"] = len(accounts)
         context["follow_up_count"] = sum(1 for a in accounts if a.needs_follow_up)
         return context

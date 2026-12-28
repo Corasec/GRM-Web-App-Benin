@@ -34,6 +34,8 @@ class AccountVersion:
     version: str
     seen_at: datetime | None
     status: str
+    os_version: str = ""
+    device: str = ""
 
     @property
     def needs_follow_up(self):
@@ -95,6 +97,8 @@ def account_versions():
                 version=user.mobile_app_version,
                 seen_at=user.mobile_app_seen_at,
                 status=_status(user.mobile_app_version, latest),
+                os_version=user.mobile_os_version,
+                device=user.mobile_device,
             )
         )
 
@@ -111,6 +115,8 @@ def account_versions():
                 version=user.mobile_app_version,
                 seen_at=user.mobile_app_seen_at,
                 status=_status(user.mobile_app_version, latest),
+                os_version=user.mobile_os_version,
+                device=user.mobile_device,
             )
         )
 
@@ -135,6 +141,24 @@ def version_summary(rows):
         per_department[r.department]["follow_up"] += int(r.needs_follow_up)
     departments = sorted(per_department.items(), key=lambda item: item[0].lower())
     return version_counts, departments
+
+
+def phone_summary(rows):
+    """``(android_versions, devices)``: accounts per Android version (newest first) and per phone model
+    (most used first), accounts not seen with a recent app last ("")."""
+    def level(label):
+        digits = label.rsplit("API ", 1)[-1].rstrip(")")
+        return int(digits) if digits.isdigit() else 0
+
+    android = Counter(r.os_version or "" for r in rows)
+    android_counts = sorted(((v, n) for v, n in android.items() if v), key=lambda item: level(item[0]), reverse=True)
+    if android.get(""):
+        android_counts.append(("", android[""]))
+    devices = Counter(r.device or "" for r in rows)
+    device_counts = sorted(((v, n) for v, n in devices.items() if v), key=lambda item: (-item[1], item[0].lower()))
+    if devices.get(""):
+        device_counts.append(("", devices[""]))
+    return android_counts, device_counts
 
 
 def status_label(status):
@@ -199,10 +223,16 @@ def build_follow_up_workbook(rows=None):
         [[name, counts["follow_up"], counts["total"]] for name, counts in departments],
         [30, 22, 12],
     )
+    android_counts, device_counts = phone_summary(rows)
+    unknown = _("Unknown")
+    summary.append([])
+    _write_table(summary, [_("Android version"), _("Accounts")], [[v or unknown, n] for v, n in android_counts], [30, 22])
+    summary.append([])
+    _write_table(summary, [_("Phone"), _("Accounts")], [[v or unknown, n] for v, n in device_counts], [30, 22])
 
     headers = [
         _("Name"), _("Account"), _("Login"), _("Phone"), _("Locality"),
-        _("Installed version"), _("Last seen"), _("Status"),
+        _("Installed version"), _("Last seen"), _("Status"), _("Android version"), _("Phone"),
     ]
     by_department = defaultdict(list)
     for r in rows:
@@ -219,10 +249,12 @@ def build_follow_up_workbook(rows=None):
                     r.version or "-",
                     timezone.localtime(r.seen_at).strftime("%d/%m/%Y %H:%M") if r.seen_at else "-",
                     status_label(r.status),
+                    r.os_version or "-",
+                    r.device or "-",
                 ]
                 for r in by_department[department]
             ],
-            [28, 26, 22, 16, 50, 12, 18, 14],
+            [28, 26, 22, 16, 50, 12, 18, 14, 20, 22],
         )
 
     output = BytesIO()

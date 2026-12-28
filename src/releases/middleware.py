@@ -57,7 +57,12 @@ class MobileAppVersionMiddleware:
         # Any call of the app (synchronisation, reading its issues) is a use of the app
         mark_seen(token.user)
         header = request.META.get("HTTP_APP_VERSION", "")
-        versioning.record_app_version(token.user, header)
+        versioning.record_app_version(
+            token.user,
+            header,
+            os_header=request.META.get("HTTP_DEVICE_OS", ""),
+            device_header=request.META.get("HTTP_DEVICE_MODEL", ""),
+        )
 
         minimum = versioning.minimum_version_name()
         if not minimum or not versioning.is_outdated(header, minimum):
