@@ -451,3 +451,48 @@ class IssueCreateAPIViewTest(APITestCase):
         self.assertEqual(second.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("tracking_code", second.data["errors"])
         self.assertEqual(Issue.objects.count(), 1)
+
+    # --- immediate completion (issues/assignment.complete_issue) ---------------------------------
+
+    def test_issue_is_assigned_and_numbered_on_reception(self):
+        """No wait for the periodic task: assignee and number set as soon as the issue is received."""
+        from issues.models import Comment, IssueEvent
+
+        self.client.force_authenticate(user=self.reporter_user)
+        data = self.__get_valid_data()
+        data.pop("assignee")  # the mobile app never sends one
+        with patch.object(Issue, "get_assignee", return_value=self.assignee_user):
+            response = self.client.post(self.url, data=data, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        issue = Issue.objects.get()
+        self.assertEqual(issue.assignee, self.assignee_user)
+        self.assertTrue(issue.internal_code)
+        # The history shows the automatic assignment once, made by the system
+        comments = Comment.objects.filter(issue=issue)
+        self.assertEqual(comments.count(), 1)
+        self.assertIsNone(comments.get().user)
+        self.assertTrue(IssueEvent.objects.filter(issue=issue, kind=IssueEvent.ASSIGNED).exists())
+
+    def test_without_committee_the_periodic_task_assigns_later(self):
+        from grm.tasks import check_issues
+
+        self.client.force_authenticate(user=self.reporter_user)
+        data = self.__get_valid_data()
+        data.pop("assignee")
+        with patch.object(Issue, "get_assignee", return_value=None):
+            response = self.client.post(self.url, data=data, format="json")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertIsNone(Issue.objects.get().assignee)
+
+        with patch.object(Issue, "get_assignee", return_value=self.assignee_user):
+            result = check_issues()
+        self.assertEqual(Issue.objects.get().assignee, self.assignee_user)
+        self.assertEqual(result["assignee_updated"], [Issue.objects.get().id])
+
+    def test_a_completion_error_never_refuses_the_issue(self):
+        self.client.force_authenticate(user=self.reporter_user)
+        with patch("issues.views.complete_issue", side_effect=RuntimeError("boom")):
+            response = self.client.post(self.url, data=self.__get_valid_data(), format="json")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(Issue.objects.count(), 1)

@@ -40,6 +40,7 @@ from grm.constants import (
     VALIDATION_FAILED_MESSAGE,
 )
 from grm.notifications import send_issue_notification
+from issues.assignment import complete_issue
 from issues.escalation import escalate_issue
 from issues.models import (
     AdministrativeRegion,
@@ -464,6 +465,15 @@ class IssueCreateAPIView(CreateAPIView):
 
             if serializer.is_valid():
                 issue = serializer.save()
+
+                # Number and assignee right away (the response carries them); what cannot be done
+                # now (no committee account yet...) is retried by the periodic task check_issues
+                try:
+                    # Fields saved directly in the database at creation (resolution date) reloaded
+                    issue.refresh_from_db()
+                    complete_issue(issue)
+                except Exception:
+                    logger.exception("Immediate completion failed for issue %s", issue.id)
 
                 # Update last_activity for issue creation
                 request.user.update_last_activity()
