@@ -182,3 +182,15 @@ class ReassignmentReservedToOwnerTest(DashboardTestCase):
         self.client.force_login(owner)
         html = self.client.get(reverse("dashboard:grm:issue_detail", kwargs={"issue": self.issue.id})).content.decode()
         assert 'id="id_assignee"' in html
+
+
+class LocationDetailsShownTest(DashboardTestCase):
+    """The location details typed when the issue was recorded are shown on the issue page."""
+
+    def test_location_details_on_the_issue_page(self):
+        manager = UserFactory(grm_manager=True)
+        issue = IssueFactory(confirmed=True, administrative_region=self.root_region, location_description="Près du puits")
+        self.client.force_login(manager)
+        html = self.client.get(reverse("dashboard:grm:issue_detail", kwargs={"issue": issue.id})).content.decode()
+        assert 'id="location-details"' in html
+        assert "Près du puits" in html
