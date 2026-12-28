@@ -116,6 +116,25 @@ class TestIssueSync:
         assert answer['issue_ids'] == []
         assert answer['issues'] == []
 
+    def test_the_reporter_keeps_following_an_issue_escalated_to_another_committee(self):
+        ccgp = UserFactory()
+        clgp = UserFactory()
+        issue = self._issue(reporter=ccgp, assignee=ccgp)
+        client = _client(ccgp)
+        _ask(client)
+        since = (timezone.now() - timedelta(seconds=1)).isoformat()
+
+        # Escalated: the CLGP is now in charge, the CCGP stays the reporter
+        issue.assignee = clgp
+        issue.save()
+        Comment.objects.create(issue=issue, user=clgp, comment='Reçue par le CLGP')
+
+        answer = _ask(client, since=since)
+        assert answer['issue_ids'] == [issue.id]
+        assert [i['id'] for i in answer['issues']] == [issue.id]
+        assert answer['issues'][0]['assignee']['id'] == clgp.id
+        assert answer['children'][str(issue.id)]['comments'][0]['comment'] == 'Reçue par le CLGP'
+
     def test_long_lists_come_in_pages_without_losing_any_issue(self, monkeypatch):
         monkeypatch.setattr(sync, 'SYNC_PAGE_SIZE', 2)
         user = UserFactory()
