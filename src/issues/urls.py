@@ -1,5 +1,7 @@
 from django.urls import path
 
+from issues.sync import IssueSyncAPIView
+
 from issues.views import (
     AdministrativeRegionChildrenAPIView,
     AdministrativeRegionListAPIView,
@@ -28,6 +30,7 @@ from issues.views import (
 app_name = "issues"
 urlpatterns = [
     path('create/', IssueCreateAPIView.as_view(), name='create-issue'),
+    path('sync/', IssueSyncAPIView.as_view(), name='sync-issues'),
     path('<int:id>/update/', IssueUpdateAPIView.as_view(), name='update-issue'),
     path("assignee/", AssigneeIssueListAPIView.as_view(), name="list-assigned-issues"),
     path("reporter/", ReporterIssueListAPIView.as_view(), name="list-reported-issues"),
