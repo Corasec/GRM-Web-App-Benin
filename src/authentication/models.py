@@ -50,6 +50,10 @@ class User(AbstractUser):
         blank=True, null=True, verbose_name=_("mobile app last seen"),
         help_text=_("Last API call from the eMGP app with this account"),
     )
+    # Phone of the last use of the app (``Device-Os`` / ``Device-Model`` headers): to know the Android
+    # versions and phones in use in the field (dashboard "Mobile app" page, Excel export).
+    mobile_os_version = models.CharField(max_length=32, blank=True, default="", verbose_name=_("Android version"))
+    mobile_device = models.CharField(max_length=64, blank=True, default="", verbose_name=_("phone"))
     # Mobile account of the training area (issues/training.py): left out of follow-up and statistics
     is_training_account = models.BooleanField(default=False, db_index=True, verbose_name=_("training account"))
 

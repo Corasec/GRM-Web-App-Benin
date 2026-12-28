@@ -4373,3 +4373,12 @@ msgstr ""
 
 msgid "Location details"
 msgstr "Précisions sur le lieu"
+
+msgid "Android version"
+msgstr "Version d'Android"
+
+msgid "phone"
+msgstr "téléphone"
+
+msgid "Known after the first use of an app version that sends it."
+msgstr "Connu après la première utilisation d'une version de l'appli qui l'envoie."

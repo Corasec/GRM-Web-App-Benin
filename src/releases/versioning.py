@@ -58,18 +58,47 @@ def is_outdated(version, reference):
     return version_tuple is None or version_tuple < reference_tuple
 
 
-def record_app_version(user, header_value, now=None):
-    """Store the app version of ``user``; written only when it changed or every ``SEEN_AT_REFRESH``."""
+# Android API level → Android version shown (newer levels: "API n")
+ANDROID_VERSIONS = {
+    21: "5.0", 22: "5.1", 23: "6", 24: "7.0", 25: "7.1", 26: "8.0", 27: "8.1", 28: "9", 29: "10",
+    30: "11", 31: "12", 32: "12L", 33: "13", 34: "14", 35: "15", 36: "16", 37: "17",
+}
+
+
+def os_label(header_value):
+    """``Device-Os`` header of the app ("android 36") → "Android 16 (API 36)"; "" when absent or unknown."""
+    parts = (header_value or "").strip().split()
+    if len(parts) != 2 or parts[0].lower() != "android" or not parts[1].isdigit():
+        return ""
+    level = int(parts[1])
+    version = ANDROID_VERSIONS.get(level)
+    return f"Android {version} (API {level})" if version else f"Android (API {level})"
+
+
+def device_label(header_value):
+    """``Device-Model`` header ("samsung SM-A055F"): kept as given, printable characters only, 64 at most."""
+    value = "".join(c for c in (header_value or "") if c.isprintable()).strip()
+    return value[:64]
+
+
+def record_app_version(user, header_value, now=None, os_header="", device_header=""):
+    """Store the app version of ``user`` and its phone (Android version, model); written only when one of
+    them changed or every ``SEEN_AT_REFRESH``."""
     now = now or timezone.now()
     name = version_name(header_value)
     if not name:
         return False
+    os_version = os_label(os_header) or user.mobile_os_version
+    device = device_label(device_header) or user.mobile_device
     seen_recently = user.mobile_app_seen_at and now - user.mobile_app_seen_at < SEEN_AT_REFRESH
-    if user.mobile_app_version == name and seen_recently:
+    unchanged = (user.mobile_app_version, user.mobile_os_version, user.mobile_device) == (name, os_version, device)
+    if unchanged and seen_recently:
         return False
     user.mobile_app_version = name
     user.mobile_app_seen_at = now
-    user.save(update_fields=["mobile_app_version", "mobile_app_seen_at"])
+    user.mobile_os_version = os_version
+    user.mobile_device = device
+    user.save(update_fields=["mobile_app_version", "mobile_app_seen_at", "mobile_os_version", "mobile_device"])
     return True
 
 

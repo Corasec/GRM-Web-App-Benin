@@ -130,6 +130,29 @@
 							</table>
 						</div>
 					</div>
+					<div class="row mt-3" id="phones">
+						<div class="col-md-4">
+							<table class="table table-sm">
+								<thead><tr><th>{% translate "Android version" %}</th><th class="text-right">{% translate "Accounts" %}</th></tr></thead>
+								<tbody>
+								{% for version, count in android_versions %}
+									<tr><td>{% if version %}{{ version }}{% else %}<span class="text-muted">{% translate "Unknown" %}</span>{% endif %}</td><td class="text-right">{{ count }}</td></tr>
+								{% endfor %}
+								</tbody>
+							</table>
+						</div>
+						<div class="col-md-8">
+							<table class="table table-sm">
+								<thead><tr><th>{% translate "Phone" %}</th><th class="text-right">{% translate "Accounts" %}</th></tr></thead>
+								<tbody>
+								{% for device, count in devices %}
+									<tr><td>{% if device %}{{ device }}{% else %}<span class="text-muted">{% translate "Unknown" %}</span>{% endif %}</td><td class="text-right">{{ count }}</td></tr>
+								{% endfor %}
+								</tbody>
+							</table>
+							<p class="text-muted small">{% translate "Known after the first use of an app version that sends it." %}</p>
+						</div>
+					</div>
 				</div>
 			</div>
 		</div>
