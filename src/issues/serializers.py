@@ -17,6 +17,7 @@ from grm.constants import (
     ESCALATION_NOT_ACCEPTED_MESSAGE,
     ESCALATION_REASON_REQUIRED_MESSAGE,
     ISSUE_CLOSED_ERROR_MESSAGE,
+    ISSUE_STATUS_STEP_ERROR_MESSAGE,
     TRACKING_CODE_ALREADY_USED_MESSAGE,
     ISSUE_UPDATE_APPEAL_STATUS_ERROR_MESSAGE,
     ISSUE_UPDATE_ESCALATE_ERROR_MESSAGE,
@@ -32,7 +33,7 @@ from issues.confidentiality import (
     get_citizen_name,
     get_contact_information,
 )
-from issues.escalation import can_be_escalated
+from issues.escalation import can_be_escalated, status_step_allowed
 from issues.attachment_access import signed_attachment_url
 from issues.models import (
     AdministrativeRegion,
@@ -519,6 +520,12 @@ class IssueUpdateSerializer(serializers.ModelSerializer):
         # A resolved or rejected issue is closed: only the reporter's rating can still be given.
         if not can_be_escalated(issue) and set(attrs) - {'rating'}:
             raise serializers.ValidationError(ISSUE_CLOSED_ERROR_MESSAGE)
+
+        # Same steps as on the dashboard: accepted or rejected while received, resolved once accepted
+        new_status = attrs.get('status')
+        if new_status is not None and issue.status is not None and new_status.pk != issue.status_id:
+            if not status_step_allowed(issue.status, new_status):
+                raise serializers.ValidationError({"status": ISSUE_STATUS_STEP_ERROR_MESSAGE})
 
         # Escalation requested by the committee: it is executed right away by the view
         # (the committee loses the issue), so check it can actually happen.

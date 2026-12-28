@@ -13,7 +13,7 @@ from dashboard.grm.permissions import can_view_all_issues
 from grm.constants import ANONYMOUS_CHOICE
 from issues.deadlines import filter_overdue
 from issues.models import AdministrativeRegion, Issue
-from issues.training import can_see_training_area, real_issues, training_issues
+from issues.training import can_see_training_area, is_training_issue, real_issues, training_issues
 
 
 def visible_issues_q(user):
@@ -32,6 +32,17 @@ def visible_issues_q(user):
             administrative_region__in=worker.administrative_region.get_descendant_ids()
         )
     return visible
+
+
+def assignable_workers(issue):
+    """
+    Committee accounts an issue can be assigned to from the dashboard: real accounts for a real
+    issue, training accounts for a training issue (the two areas never mix, see issues/training.py).
+    """
+    from authentication.models import GovernmentWorker
+
+    training = is_training_issue(issue)
+    return GovernmentWorker.objects.filter(user__is_training_account=training)
 
 
 def int_param(params, name):

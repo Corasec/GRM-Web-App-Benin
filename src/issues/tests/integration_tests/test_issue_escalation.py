@@ -102,6 +102,24 @@ class CommitteeEscalationTest(TestCase):
         assert de_escalate_issue(issue) == self.ccgp  # the village of the issue, not another one
         assert de_escalate_issue(issue) is None
 
+    def test_committee_receiving_an_issue_back_gets_its_own_processing_time(self):
+        """Escalated 10 days ago, sent back today: not overdue for the committee receiving it."""
+        from django.utils import timezone
+
+        from issues.deadlines import is_overdue
+
+        issue = self._issue(self.clgp)
+        issue.created_date = timezone.now() - timezone.timedelta(days=20)
+        issue.escalated_date = timezone.now() - timezone.timedelta(days=10)
+        issue.save()
+
+        assert de_escalate_issue(issue) == self.ccgp
+        issue.refresh_from_db()
+        assert not is_overdue(issue)
+        mark_issues_to_be_escalated()
+        issue.refresh_from_db()
+        assert issue.escalate_flag is False
+
     def test_closed_issue_is_not_escalated(self):
         issue = self._issue(self.ccgp, status=self.resolved_status)
 

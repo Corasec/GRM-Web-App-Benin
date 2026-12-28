@@ -2,6 +2,7 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from authentication.models import GovernmentWorker
+from dashboard.grm.issue_queries import assignable_workers
 from common.utils.widgets import RadioSelect
 from grm.constants import (
     ALERT_CHOICE,
@@ -330,18 +331,18 @@ class IssueDetailsForm(forms.Form):
     def __init__(self, *args, obj=None, **kwargs):
         super().__init__(*args, **kwargs)
 
-        government_workers = GovernmentWorker.get_choices(False)
+        # Committee accounts the issue can go to (training accounts only for training issues)
+        government_workers = [
+            (worker.user.id, f"{worker.user.first_name} {worker.user.last_name}")
+            for worker in assignable_workers(obj).select_related("user")
+        ]
         self.fields["assignee"].widget.choices = government_workers
 
         # Only process assignee logic if assignee exists
         if obj.assignee:
-            is_assignee_to_government_worker = False
-            for worker in government_workers:
-                if worker[1] == obj.assignee.id:
-                    is_assignee_to_government_worker = True
-
-            if not is_assignee_to_government_worker:
-                self.fields["assignee"].widget.choices = [(obj.assignee.id, obj.assignee.name)]
+            # Current assignee not in the list (another kind of account): shown with the others
+            if not any(worker_id == obj.assignee.id for worker_id, _name in government_workers):
+                self.fields["assignee"].widget.choices = [(obj.assignee.id, obj.assignee.name)] + government_workers
 
             self.fields["assignee"].initial = obj.assignee.id
         else:

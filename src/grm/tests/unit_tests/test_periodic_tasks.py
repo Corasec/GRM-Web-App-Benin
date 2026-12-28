@@ -34,14 +34,14 @@ def test_setup_periodic_tasks_registers_all_periodic_tasks():
 
     assert expected_metrics_names.issubset(registered_names)
 
-    # Status-bottlenecks related periodic tasks (mirrors metrics sharding)
-    shards_7d_sb = 20
-    shards_30d_sb = 8
-    expected_sb_names = {f"update status bottlenecks 7d shard {i}" for i in range(shards_7d_sb)}
-    expected_sb_names.update({f"update status bottlenecks 30d shard {i}" for i in range(shards_30d_sb)})
-    expected_sb_names.add("update status bottlenecks 90d daily")
-
+    # Status bottlenecks: one global snapshot run per period (no duplicated "shards")
+    expected_sb_names = {
+        "update status bottlenecks 7d",
+        "update status bottlenecks 30d",
+        "update status bottlenecks 90d daily",
+    }
     assert expected_sb_names.issubset(registered_names)
+    assert not [name for name in registered_names if name.startswith("update status bottlenecks") and "shard" in name]
 
     # Region performance periodic tasks (three scheduled entries)
     expected_region_perf_names = {
@@ -57,9 +57,7 @@ def test_setup_periodic_tasks_registers_all_periodic_tasks():
         + shards_7d
         + shards_30d
         + 1  # metrics daily 90d
-        + shards_7d_sb
-        + shards_30d_sb
-        + 1  # status-bottlenecks daily 90d
+        + len(expected_sb_names)  # status bottlenecks 7d, 30d, 90d
         + len(expected_region_perf_names)  # region performance periodic tasks
     )
     assert sender.add_periodic_task.call_count == expected_total

@@ -478,37 +478,18 @@ def setup_periodic_tasks(sender, **kwargs):
 
     # === Status Bottlenecks periodic tasks ===
 
-    # Frequent small-window updates (7d) every 15 minutes, sharded by limit_regions
-    shards_7d_sb = 20
-    limit_per_shard_sb = 50
-    for i in range(shards_7d_sb):
-        sender.add_periodic_task(
-            900,  # 15 minutes
-            update_status_bottlenecks.s(
-                periods=[WEEKLY_CHOICE],
-                create_global=True,
-                limit_regions=limit_per_shard_sb,
-                batch_size=50,
-                dry_run=False,
-            ),
-            name=f"update status bottlenecks 7d shard {i}",
-        )
-
-    # Medium-window updates (30d) every hour, fewer shards
-    shards_30d_sb = 8
-    limit_30_sb = 125
-    for i in range(shards_30d_sb):
-        sender.add_periodic_task(
-            3600,  # every hour
-            update_status_bottlenecks.s(
-                periods=[MONTHLY_CHOICE],
-                create_global=True,
-                limit_regions=limit_30_sb,
-                batch_size=50,
-                dry_run=False,
-            ),
-            name=f"update status bottlenecks 30d shard {i}",
-        )
+    # Global snapshot only (create_global=True means --only-global): one run per period. The
+    # former 20 + 8 "shards" all computed this same snapshot (migration 0006 removes them).
+    sender.add_periodic_task(
+        900,  # 15 minutes
+        update_status_bottlenecks.s(periods=[WEEKLY_CHOICE], create_global=True, batch_size=50, dry_run=False),
+        name="update status bottlenecks 7d",
+    )
+    sender.add_periodic_task(
+        3600,  # every hour
+        update_status_bottlenecks.s(periods=[MONTHLY_CHOICE], create_global=True, batch_size=50, dry_run=False),
+        name="update status bottlenecks 30d",
+    )
 
     # Long-window updates (90d) daily
     sender.add_periodic_task(

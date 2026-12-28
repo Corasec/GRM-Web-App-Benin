@@ -4363,3 +4363,10 @@ msgstr "Appliquer à tous les comptes de formation"
 #: dashboard/templates/grm/issue_detail.html:9
 msgid "Awaiting assignment"
 msgstr "En attente d'assignation"
+
+msgid ""
+"This change of status is not possible: an issue is accepted or rejected "
+"first, then resolved once accepted."
+msgstr ""
+"Ce changement de statut n'est pas possible : une plainte est d'abord "
+"acceptée ou rejetée, puis résolue une fois acceptée."
