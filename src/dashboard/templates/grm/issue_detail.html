@@ -60,7 +60,7 @@
 						</div>
 					</div>
 
-					{% if read_only %}
+					{% if read_only or not can_reassign %}
 						<div class="row mr-2 mb-2">
 							<div class="col-md-3"><label class="label-align">{% translate 'Assigned to' %}</label></div>
 							<div class="col-md-9">{{ obj.assignee.name|default:"—" }}</div>

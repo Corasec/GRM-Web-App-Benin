@@ -29,6 +29,7 @@ from dashboard.exports import XLSX_CONTENT_TYPE, can_export, can_export_summarie
 from dashboard.exports import filename as export_filename
 from dashboard.grm.issue_queries import assignable_workers, filter_issues, int_param, order_issues
 from dashboard.grm.permissions import (
+    can_reassign_issue,
     is_read_only,
     reporter_can_access_issue,
     user_can_access_issue,
@@ -153,6 +154,7 @@ class IssueMixin:
         context = super().get_context_data(**kwargs)
         context["obj"] = self.obj
         context["read_only"] = is_read_only(self.request.user)
+        context["can_reassign"] = can_reassign_issue(self.request.user)
         # Sensitive issue not revealed in this session: generic information only.
         context["content_hidden"] = bool(self.obj) and is_content_hidden(self.request, self.obj)
         context["max_attachments"] = MAX_ATTACHMENTS
@@ -706,7 +708,13 @@ class IssueDetailsFormView(
 
 
 class EditIssueView(IssueMixin, LoginRequiredAndAJAXRequestMixin, generic.View):
-    """Edit issue (assign/reassign). Permissions: GRM Manager or PIU staff."""
+    """Reassign an issue by hand (exception: assignment is automatic). GRM owner and superusers only."""
+
+    def check_permissions(self):
+        super().check_permissions()
+        # Assignment is automatic: changing it by hand is reserved to the GRM owner
+        if not can_reassign_issue(self.request.user):
+            raise PermissionDenied
 
     def post(self, request, *args, **kwargs):
         try:
