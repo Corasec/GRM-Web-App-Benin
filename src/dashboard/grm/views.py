@@ -27,7 +27,7 @@ from dashboard.grm.forms import (
 )
 from dashboard.exports import XLSX_CONTENT_TYPE, can_export, can_export_summaries, export_issues
 from dashboard.exports import filename as export_filename
-from dashboard.grm.issue_queries import filter_issues, int_param, order_issues
+from dashboard.grm.issue_queries import assignable_workers, filter_issues, int_param, order_issues
 from dashboard.grm.permissions import (
     is_read_only,
     reporter_can_access_issue,
@@ -709,8 +709,12 @@ class EditIssueView(IssueMixin, LoginRequiredAndAJAXRequestMixin, generic.View):
     """Edit issue (assign/reassign). Permissions: GRM Manager or PIU staff."""
 
     def post(self, request, *args, **kwargs):
-        assignee = int(request.POST.get("assignee"))
-        worker = get_object_or_404(GovernmentWorker, user=assignee)
+        try:
+            assignee = int(request.POST.get("assignee") or "")
+        except ValueError:
+            raise Http404
+        # Only an account the issue can go to (never a training account for a real issue)
+        worker = get_object_or_404(assignable_workers(self.obj), user=assignee)
         self.obj.assignee = worker.user
         self.obj.timeline_user = request.user
         self.obj.save()

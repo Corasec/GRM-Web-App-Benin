@@ -534,3 +534,20 @@ class IssueCreateAPIViewTest(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(Issue.objects.count(), 1)
+
+    # --- citizen told at once (contact kept encrypted before the message) -----------------------
+
+    def test_citizen_who_asked_for_alerts_gets_the_creation_message(self):
+        from grm.constants import PHONE_CHOICE
+
+        self.client.force_authenticate(user=self.reporter_user)
+        data = {**self.__get_valid_data(), "contact_medium": ALERT_CHOICE, "contact_method": PHONE_CHOICE, "contact_information": "+22990000000"}
+        data.pop("assignee")
+        with patch("grm.notifications._send_sms_notification", return_value=True) as sms:
+            response = self.client.post(self.url, data=data, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        sms.assert_called_once()
+        self.assertEqual(sms.call_args.args[1], "+22990000000")
+        issue = Issue.objects.get()
+        self.assertEqual(issue.contact_information, "*")

@@ -23,6 +23,22 @@ def can_be_escalated(issue):
     return not (status and (status.final_status or status.rejected_status))
 
 
+def status_step_allowed(current, new):
+    """
+    The status steps of an issue, the same on the dashboard and the mobile app: a received issue
+    is accepted or rejected; it is resolved once accepted. So never back to "received", no
+    rejection once accepted, no resolution before acceptance.
+    """
+    received = current.initial_status and not current.open_status
+    if new.initial_status:
+        return False
+    if new.rejected_status:
+        return not current.open_status
+    if new.final_status:
+        return not received
+    return True
+
+
 def escalate_issue(issue, user=None, reason="", automatic=False):
     """
     Reassign ``issue`` to the next committee up and return the new assignee (``None`` when the
@@ -82,6 +98,9 @@ def de_escalate_issue(issue, user=None):
 
     issue.assignee = target
     issue.escalate_flag = False
+    # Received now by this committee: its processing time starts (otherwise an issue escalated
+    # long ago arrives overdue and is escalated again by the task within minutes)
+    issue.escalated_date = timezone.now()
     if user is not None:
         user.update_last_activity()
     issue.timeline_user = user

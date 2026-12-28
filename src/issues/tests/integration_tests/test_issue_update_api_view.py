@@ -742,3 +742,53 @@ class IssueUpdateAPIViewTest(APITestCase):
         self.issue.refresh_from_db()
         self.assertEqual(self.issue.reject_reason, 'Reject reason')
         self.assertTrue(self.issue.reject_flag)
+
+
+@pytest.mark.django_db
+@override_settings(LANGUAGE_CODE='en-us')
+class IssueStatusStepsTest(APITestCase):
+    """Same status steps as on the dashboard: accepted or rejected while received, resolved once accepted."""
+
+    def setUp(self):
+        reset_sequences()
+        self.assignee = UserFactory()
+        self.received = IssueStatusFactory(initial_status=True)
+        self.accepted = IssueStatusFactory(open_status=True)
+        self.rejected = IssueStatusFactory(rejected_status=True)
+        self.resolved = IssueStatusFactory(final_status=True)
+        self.client.force_authenticate(user=self.assignee)
+        self.first_issue = IssueFactory(reporter=UserFactory(), assignee=self.assignee, status=self.received, confirmed=True)
+
+    def patch(self, issue, new_status):
+        url = reverse("issues:update-issue", kwargs={"id": issue.id})
+        return self.client.patch(url, {"status": new_status.id}, format="json")
+
+    def issue_in(self, current):
+        # Same location as the first one (a single root region is allowed)
+        return IssueFactory(
+            reporter=UserFactory(),
+            assignee=self.assignee,
+            status=current,
+            confirmed=True,
+            administrative_region=self.first_issue.administrative_region,
+        )
+
+    def test_received_issue_is_accepted_or_rejected(self):
+        self.assertEqual(self.patch(self.issue_in(self.received), self.accepted).status_code, status.HTTP_200_OK)
+        self.assertEqual(self.patch(self.issue_in(self.received), self.rejected).status_code, status.HTTP_200_OK)
+
+    def test_received_issue_is_not_resolved_before_acceptance(self):
+        response = self.patch(self.issue_in(self.received), self.resolved)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("status", response.data["errors"])
+
+    def test_accepted_issue_is_resolved_not_rejected(self):
+        self.assertEqual(self.patch(self.issue_in(self.accepted), self.resolved).status_code, status.HTTP_200_OK)
+        self.assertEqual(self.patch(self.issue_in(self.accepted), self.rejected).status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_never_back_to_received(self):
+        self.assertEqual(self.patch(self.issue_in(self.accepted), self.received).status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_same_status_sent_again_is_accepted(self):
+        """The app sends the status with every change (escalation request, etc.)."""
+        self.assertEqual(self.patch(self.issue_in(self.accepted), self.accepted).status_code, status.HTTP_200_OK)

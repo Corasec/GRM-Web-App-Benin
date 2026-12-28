@@ -113,3 +113,41 @@ class EditIssueViewTest(DashboardTestCase):
         call_args = mock_send_mail.call_args
         assert "citizen@example.com" in str(call_args)
         assert "Issue Assigned" in call_args[1]['subject']
+
+
+class AssigneeChoicesTest(DashboardTestCase):
+    """The dashboard lists and accepts only the accounts an issue can go to."""
+
+    def setUp(self):
+        super().setUp()
+        self.manager = UserFactory(grm_manager=True)
+        self.real_worker = GovernmentWorkerFactory(administrative_region=self.root_region).user
+        self.other_worker = GovernmentWorkerFactory(administrative_region=self.root_region).user
+        self.training_worker = GovernmentWorkerFactory(administrative_region=self.root_region).user
+        self.training_worker.is_training_account = True
+        self.training_worker.save()
+        self.issue = IssueFactory(confirmed=True, administrative_region=self.root_region, assignee=self.real_worker)
+
+    def test_an_assigned_issue_can_be_given_to_another_committee(self):
+        from dashboard.grm.forms import IssueDetailsForm
+
+        ids = [choice[0] for choice in IssueDetailsForm(obj=self.issue).fields["assignee"].widget.choices]
+        assert self.real_worker.id in ids
+        assert self.other_worker.id in ids
+
+    def test_a_real_issue_never_goes_to_a_training_account(self):
+        from dashboard.grm.forms import IssueDetailsForm
+
+        ids = [choice[0] for choice in IssueDetailsForm(obj=self.issue).fields["assignee"].widget.choices]
+        assert self.training_worker.id not in ids
+
+        url = reverse("dashboard:grm:edit_issue", kwargs={"issue": self.issue.id})
+        resp = self.post(url, data={"assignee": str(self.training_worker.id)}, ajax=True, user=self.manager)
+        assert resp.status_code == 404
+        self.issue.refresh_from_db()
+        assert self.issue.assignee == self.real_worker
+
+    def test_no_assignee_given_is_refused_cleanly(self):
+        url = reverse("dashboard:grm:edit_issue", kwargs={"issue": self.issue.id})
+        resp = self.post(url, data={}, ajax=True, user=self.manager)
+        assert resp.status_code == 404
