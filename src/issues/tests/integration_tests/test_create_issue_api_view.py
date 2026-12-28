@@ -440,11 +440,13 @@ class IssueCreateAPIViewTest(APITestCase):
         self.assertEqual(issue.citizen.name, "*")
 
     def test_duplicate_tracking_code_is_refused(self):
-        """The tracking code identifies the complaint for the complainant: it must be unique."""
+        """The tracking code identifies the complaint for the complainant: it must be unique (the same
+        reporter sending it again gets the existing issue, see below)."""
         self.client.force_authenticate(user=self.reporter_user)
         data = self.__get_valid_data()
         first = self.client.post(self.url, data=data, format="json")
 
+        self.client.force_authenticate(user=self.other_reporter())
         second = self.client.post(self.url, data=self.__get_valid_data(), format="json")
 
         self.assertEqual(first.status_code, status.HTTP_201_CREATED)
@@ -495,4 +497,30 @@ class IssueCreateAPIViewTest(APITestCase):
         with patch("issues.views.complete_issue", side_effect=RuntimeError("boom")):
             response = self.client.post(self.url, data=self.__get_valid_data(), format="json")
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(Issue.objects.count(), 1)
+
+    def other_reporter(self):
+        return UserFactory()
+
+    # --- issue sent again by the phone (answer lost, sync retried) ------------------------------
+
+    def test_same_issue_sent_again_by_its_reporter_is_not_duplicated(self):
+        self.client.force_authenticate(user=self.reporter_user)
+        first = self.client.post(self.url, data=self.__get_valid_data(), format="json")
+        again = self.client.post(self.url, data=self.__get_valid_data(), format="json")
+
+        self.assertEqual(first.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(again.status_code, status.HTTP_200_OK)
+        self.assertEqual(Issue.objects.count(), 1)
+        self.assertEqual(again.data["data"]["id"], first.data["data"]["id"])
+
+    def test_code_of_another_account_stays_refused(self):
+        self.client.force_authenticate(user=self.reporter_user)
+        self.client.post(self.url, data=self.__get_valid_data(), format="json")
+        self.client.force_authenticate(user=self.assignee_user)
+        data = self.__get_valid_data()
+        data["reporter"] = self.assignee_user.pk
+        response = self.client.post(self.url, data=data, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(Issue.objects.count(), 1)

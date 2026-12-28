@@ -8,9 +8,10 @@ not be done then (no committee account yet, error).
 
 import logging
 
+from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from issues.models import Comment, IssueEvent
+from issues.models import Comment, Issue, IssueEvent
 from issues.timeline import link_comment
 
 logger = logging.getLogger(__name__)
@@ -83,3 +84,11 @@ def complete_issue(issue, result=None):
         )
         link_comment(issue, comment, IssueEvent.ASSIGNED)
     return new_assignee
+
+
+def mark_issue_changed(issue):
+    """
+    A step or a file was added: the issue counts as changed, so that the phones synchronising it
+    (reporter, committee after an escalation) receive the new step. Only the date moves.
+    """
+    Issue.objects.filter(pk=issue.pk).update(updated_date=timezone.now())

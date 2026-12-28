@@ -40,7 +40,7 @@ from grm.constants import (
     VALIDATION_FAILED_MESSAGE,
 )
 from grm.notifications import send_issue_notification
-from issues.assignment import complete_issue
+from issues.assignment import complete_issue, mark_issue_changed
 from issues.escalation import escalate_issue
 from issues.models import (
     AdministrativeRegion,
@@ -461,6 +461,18 @@ class IssueCreateAPIView(CreateAPIView):
             Response: JSON response with created issue data or error details
         """
         try:
+            # Issue already received (the phone sent it again: answer lost, sync retried): answer
+            # with it, create nothing. Only for the same reporter: a code used by another account
+            # stays refused by the validation.
+            tracking_code = request.data.get("tracking_code") if hasattr(request.data, "get") else None
+            if tracking_code:
+                existing = Issue.objects.filter(tracking_code=tracking_code, reporter=request.user).first()
+                if existing is not None:
+                    return Response(
+                        {'message': ISSUE_CREATE_SUCCESS_MESSAGE, 'data': IssueDetailSerializer(existing).data},
+                        status=status.HTTP_200_OK,
+                    )
+
             serializer = self.get_serializer(data=request.data)
 
             if serializer.is_valid():
@@ -1811,6 +1823,7 @@ class IssueCommentCreateAPIView(CreateAPIView):
         moment = client_moment(serializer.validated_data.pop('created_date', None), issue)
         instance = serializer.save(issue=issue, user=self.request.user, created_date=moment, due_date=moment)
         link_waiting_files(instance)
+        mark_issue_changed(issue)
 
         # Update last_activity for comment creation
         self.request.user.update_last_activity()
@@ -2257,6 +2270,7 @@ class IssueAttachmentCreateAPIView(CreateAPIView):
             created_date=client_moment(serializer.validated_data.pop('created_date', None), issue),
             comment=step_of(issue, step_client_id),
         )
+        mark_issue_changed(issue)
 
         # Update last_activity for attachment creation
         self.request.user.update_last_activity()

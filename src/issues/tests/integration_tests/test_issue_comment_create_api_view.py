@@ -199,3 +199,15 @@ class IssueCommentCreateAPIViewTest(APITestCase):
             == status.HTTP_405_METHOD_NOT_ALLOWED
         )
         assert self.client.get(self.url).status_code == status.HTTP_405_METHOD_NOT_ALLOWED
+
+    def test_a_new_step_marks_the_issue_changed(self):
+        """The other phones synchronising the issue (changed since...) then receive the step."""
+        from issues.models import Issue
+
+        Issue.objects.filter(pk=self.issue.pk).update(updated_date=timezone.now() - timezone.timedelta(days=2))
+        before = timezone.now()
+        self.authenticate_with_token()
+        response = self.client.post(self.url, self.valid_comment_data, format='json')
+        self.assertIn(response.status_code, (status.HTTP_200_OK, status.HTTP_201_CREATED))
+        self.issue.refresh_from_db()
+        self.assertGreaterEqual(self.issue.updated_date, before)
