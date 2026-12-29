@@ -21,8 +21,8 @@ updating both `docker-compose.yaml` and `nginx/default.conf` on the VM.
 
 ```bash
 cd GRM-Web-App-Benin/src
-docker build -t cosobenin/grm-app:v.2.3.4 .
-docker push cosobenin/grm-app:v.2.3.4
+docker build -t cosobenin/grm-app:v.2.3.5 .
+docker push cosobenin/grm-app:v.2.3.5
 ```
 
 Use a new tag for every release (never overwrite a tag): it makes rollbacks a one-line change.
@@ -54,7 +54,9 @@ from the mobile app without intake date or contact no longer refused (received n
 directly), location details shown on the issue page and returned to the mobile app), **`v.2.3.3`** (December 2026: command `remove_duplicate_steps` to remove
 the steps and history events saved several times by the mobile app; dry run by default, `--apply`), **`v.2.3.4`** (December 2026: no response kept in a
 browser, proxy or phone cache; a step or file added or deleted from anywhere marks its issue as changed;
-`/issues/sync/` for the mobile app to synchronise in one request, existing routes unchanged).
+`/issues/sync/` for the mobile app to synchronise in one request, existing routes unchanged), **`v.2.3.5`** (December 2026: Android version and phone model of each
+mobile account recorded with the app version, shown on the *Mobile app* page and in its Excel export;
+migration `authentication 0033`).
 `v.2.0.0` and the first `v.2.1.0` contained local files (spreadsheets, media) and must be deleted
 from Docker Hub; `src/.dockerignore` now keeps local data out of the image.
 Put the tag of the release in `GRM_IMAGE` (`.env` on the VM).
@@ -62,7 +64,7 @@ Put the tag of the release in `GRM_IMAGE` (`.env` on the VM).
 **Before every push, check that no local data is in the image** (the Docker Hub repository is public):
 
 ```bash
-docker run --rm --entrypoint sh cosobenin/grm-app:v.2.3.4 -c \
+docker run --rm --entrypoint sh cosobenin/grm-app:v.2.3.5 -c \
   'cd /usr/appserver; find . -name "*.xlsx" -not -path "*/site-packages/*"; ls media attachments 2>/dev/null'
 # must print nothing
 ```
@@ -331,10 +333,10 @@ container with `docker compose cp`).
 
 ```bash
 # on your machine
-docker build -t cosobenin/grm-app:v.2.3.4 GRM-Web-App-Benin/src && docker push cosobenin/grm-app:v.2.3.4
+docker build -t cosobenin/grm-app:v.2.3.5 GRM-Web-App-Benin/src && docker push cosobenin/grm-app:v.2.3.5
 # on the VM
 cd ~/docker-app
-sed -i 's#^GRM_IMAGE=.*#GRM_IMAGE=cosobenin/grm-app:v.2.3.4#' .env
+sed -i 's#^GRM_IMAGE=.*#GRM_IMAGE=cosobenin/grm-app:v.2.3.5#' .env
 sudo docker compose pull && sudo docker compose up -d     # migrations run automatically
 ```
 
